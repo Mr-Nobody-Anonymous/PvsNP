@@ -108,6 +108,14 @@ def checkSources (leanDir : System.FilePath := ".") : IO (Array String) := do
 end PvsNP.Gate
 
 def main : IO UInt32 := do
+  -- The search path installed by `lake` covers the build directory; in case the
+  -- executable is launched outside `lake exe`, fall back to the usual places.
+  try
+    Lean.initSearchPath (← Lean.findSysroot)
+  catch _ =>
+    try
+      Lean.initSearchPath (← Lean.getBuildDir)
+    catch _ => pure ()
   -- Layer 1: the environment of the library itself.
   let env ← Lean.importModules #[{ module := `PvsNP.Conjecture }] {} (loadExts := false)
   let bad₁ := PvsNP.Gate.offenders env
