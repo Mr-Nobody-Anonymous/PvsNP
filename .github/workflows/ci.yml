@@ -24,7 +24,24 @@ jobs:
 
       - name: Build Lean project
         working-directory: lean
-        run: lake build
+        run: |
+          set -o pipefail
+          lake build 2>&1 | tee /tmp/lean-build.log
+
+      - name: Publish build diagnostics as annotations
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import re
+          log = open('/tmp/lean-build.log', errors='replace').read()
+          log = re.sub(r'\x1b\[[0-9;]*m', '', log)
+          lines = [l for l in log.splitlines() if 'error' in l.lower()]
+          if not lines:
+              lines = log.splitlines()[-60:]
+          msg = '\n'.join(lines[:80])[:6000]
+          esc = msg.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
+          print(f"::error title=Lean build errors::{esc}")
+          PY
 
       - name: Run no-solution gate (conjecture must not be proved)
         working-directory: lean
