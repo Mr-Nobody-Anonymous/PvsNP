@@ -26,6 +26,10 @@ jobs:
         working-directory: lean
         run: lake build
 
+      - name: Run no-solution gate (conjecture must not be proved)
+        working-directory: lean
+        run: lake exe gate
+
       - name: Run Lean tests
         working-directory: lean
         run: lake exe test
@@ -33,7 +37,7 @@ jobs:
   python-experiments:
     name: Python experiments
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 

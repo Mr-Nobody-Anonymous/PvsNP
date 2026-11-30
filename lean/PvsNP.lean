@@ -7,3 +7,4 @@ import PvsNP.Mini
 import PvsNP.Statements
 import PvsNP.WireCluster
 import PvsNP.FormulaShare
+import PvsNP.Verdict

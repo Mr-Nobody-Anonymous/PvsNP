@@ -28,8 +28,33 @@ def make_instance(n, k):
     w2 = [random.randint(-4, 4) for _ in range(k)]
     return W, T, w2, xstar
 
+def true_max_and_brute_py(n, k, inst, T2, chunk=1 << 16):
+    """Pure-stdlib fallback for true_max_and_brute (used when numpy is absent).
+
+    Same semantics, no vectorization: enumerates assignments, builds each
+    activation vector, and tracks (sat, argmax, maxval) exactly as the numpy
+    version does.  Slower, so callers should not expect numpy timings.
+    """
+    W, T, w2, _ = inst
+    maxval = -10**9; argmax = None; sat = None
+    t0 = time.time()
+    for base in range(0, 1 << n, chunk):
+        m = min(chunk, (1 << n) - base)
+        for v in range(base, base + m):
+            acts = [1 if sum(W[j][i] for i in range(n) if (v >> i) & 1) >= T[j] else 0
+                    for j in range(k)]
+            out = sum(w2[j] * acts[j] for j in range(k))
+            if out > maxval:
+                maxval = out; argmax = v
+            if T2 is not None and out >= T2 and sat is None:
+                sat = v
+    return (sat is not None), argmax, maxval, time.time() - t0
+
+
 def true_max_and_brute(n, k, inst, T2):
     """One numpy pass: activation vectors -> output values; returns (sat, argmax, maxval, time)."""
+    if not HAS_NP:
+        return true_max_and_brute_py(n, k, inst, T2)
     W, T, w2, _ = inst
     Wa = np.array(W, dtype=np.int32); Ta = np.array(T, dtype=np.int32)
     w2a = np.array(w2, dtype=np.int32)
@@ -99,7 +124,12 @@ def main():
     hdr = (f"{'kind':12s} {'n':>3s} {'k':>3s} | {'maxval':>6s} {'sat':>5s} "
            f"{'nodes':>9s} {'t_solve':>7s} | {'brute_t':>7s} {'slack':>8s}")
     print(hdr); print("-" * len(hdr))
-    for n in (16, 20, 24):
+    # The brute-force reference scales 2^n (n=24 costs ~190 s per scan), so the
+    # default ladder stops at n=20; EXB_FULL=1 adds the n=24 rung.
+    import os
+    full = os.environ.get("EXB_FULL") == "1"
+    ladder = (16, 20, 24) if full else (16, 20)
+    for n in ladder:
         for k in (8, 10, 12):
             inst = make_instance(n, k)
             _, _, maxval, t_scan = true_max_and_brute(n, k, inst, None)
