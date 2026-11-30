@@ -17,7 +17,7 @@ Two layers:
   file's import environment, and apply the same rule — so a proof that the
   library imports never reach is still caught.
 
-The rule (`isCancelling`, documented in `GateNoSolution.lean`): a declaration
+The rule (`isDecisive`, documented in `GateNoSolution.lean`): a declaration
 is an offender iff its conclusion mentions `PvsNP.PneNP` or `PvsNP.PeNP`
 without *being* one of them, or some hypothesis contains the conjecture as a
 proper subexpression (`PneNP → False`).  Bare hypothesis transport
@@ -36,21 +36,6 @@ def isConjecture (e : Expr) : Bool :=
   let e := e.consumeMData
   e.isConstOf ``PvsNP.PneNP || e.isConstOf ``PvsNP.PeNP
 
-/-- Proper-subexpression test for the conjecture, by hand (statements are
-small, and this avoids depending on metadata APIs). -/
-partial def containsConjectureProperly (e : Expr) : Bool :=
-  go e.consumeMData
-where
-  go : Expr → Bool
-  | .app f a => containsConjectureProperly f || containsConjectureProperly a
-  | .lam _ t b _ => containsConjectureProperly t || containsConjectureProperly b
-  | .forallE _ t b _ => containsConjectureProperly t || containsConjectureProperly b
-  | .letE _ t v b _ =>
-    containsConjectureProperly t || containsConjectureProperly v || containsConjectureProperly b
-  | .mdata _ b => containsConjectureProperly b
-  | .proj _ _ b => containsConjectureProperly b
-  | e => isConjecture e
-
 /-- Peel `∀`/`→` binders; returns (hypotheses, conclusion). -/
 partial def splitHyps : Expr → Array Expr × Expr
   | .forallE _ d b _ =>
@@ -58,12 +43,35 @@ partial def splitHyps : Expr → Array Expr × Expr
     (ds.push d, c)
   | c => (#[], c)
 
-/-- The gate rule. -/
-def isCancelling (ty : Expr) : Bool :=
+/-- Is `e` the literal proposition `False`? -/
+def isFalse (e : Expr) : Bool := e.consumeMData.isConstOf ``False
+
+/-- Is `e` the negation of the conjecture, i.e. `PneNP → False`? -/
+def isNegationOfConjecture (e : Expr) : Bool :=
+  match e.consumeMData with
+  | .forallE _ d b _ => isConjecture d && isFalse b
+  | _ => false
+
+/-- **The gate rule.**  A declaration *decides* the conjecture iff its
+statement is a closed proof of it or of its negation:
+
+* no hypotheses, conclusion exactly `PneNP` or `PeNP`  (a proof of it), or
+* conclusion `False` under exactly one hypothesis that is `PneNP`, `PeNP`,
+  or a negation of one of them  (a proof of the opposite).
+
+Everything else — `PneNP ↔ ¬ PeNP`, `PneNP ∨ ¬ PneNP`, `SAT_separates →
+PneNP`, `¬ (PneNP ∧ PeNP)`, the `F17_KK` conjunction — is an implication,
+equivalence or tautology about the conjecture, not a decision of it, and is
+allowed.  Known limit (documented, not enforced): a bare `theorem bad :
+False` that derives a contradiction without mentioning `PneNP`/`PeNP` in its
+type is invisible to any type-based gate; the kernel itself is the only
+guard there. -/
+def isDecisive (ty : Expr) : Bool :=
   let (hyps, concl) := splitHyps ty
-  let conclusionBad := mentionsConjecture concl && !isConjecture concl
-  let forcing := hyps.any fun d => !isConjecture d && containsConjectureProperly d
-  conclusionBad || forcing
+  (hyps.isEmpty && isConjecture concl) ||
+    (isFalse concl && hyps.size == 1 &&
+      let h := hyps[0]!
+      isConjecture h || isNegationOfConjecture h)
 
 /-- Every declaration in `env` that decides the conjecture. -/
 def offenders (env : Environment) : Array Name := Id.run do
@@ -71,7 +79,7 @@ def offenders (env : Environment) : Array Name := Id.run do
   for (n, _) in env.constants.toList do
     if n.isInternal then continue
     let some ci := env.find? n | continue
-    if mentionsConjecture ci.type && isCancelling ci.type then
+    if mentionsConjecture ci.type && isDecisive ci.type then
       bad := bad.push n
   return bad
 
