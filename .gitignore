@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Lean / Lake
+.lake/
+lean/.lake/
+*.olean
+*.ilean
+*.c
+*.o
+
+# Local / OS environment
+.profile
+.DS_Store
+Thumbs.db
