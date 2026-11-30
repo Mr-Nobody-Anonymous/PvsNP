@@ -28,6 +28,22 @@ jobs:
           set -o pipefail
           lake build 2>&1 | tee /tmp/lean-build.log
 
+      - name: Build-time gate (elaboration-time; census in the build log)
+        working-directory: lean
+        run: |
+          set -o pipefail
+          lake env lean GateNoSolution.lean 2>&1 | tee /tmp/gate-elab.log
+
+      - name: Run no-solution gate (conjecture must not be proved)
+        working-directory: lean
+        run: |
+          set -o pipefail
+          lake exe gate 2>&1 | tee /tmp/gate.log
+
+      - name: Run Lean tests
+        working-directory: lean
+        run: lake exe test
+
       - name: Publish diagnostics as annotations
         if: failure()
         run: |
@@ -50,22 +66,6 @@ jobs:
           esc = msg.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
           print(f"::error title=Lean build errors::{esc}")
           PY
-
-      - name: Build-time gate (elaboration-time; census in the build log)
-        working-directory: lean
-        run: |
-          set -o pipefail
-          lake env lean GateNoSolution.lean 2>&1 | tee /tmp/gate-elab.log
-
-      - name: Run no-solution gate (conjecture must not be proved)
-        working-directory: lean
-        run: |
-          set -o pipefail
-          lake exe gate 2>&1 | tee /tmp/gate.log
-
-      - name: Run Lean tests
-        working-directory: lean
-        run: lake exe test
 
   python-experiments:
     name: Python experiments
