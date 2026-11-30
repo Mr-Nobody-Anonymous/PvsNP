@@ -28,7 +28,7 @@ jobs:
           set -o pipefail
           lake build 2>&1 | tee /tmp/lean-build.log
 
-      - name: Publish build diagnostics as annotations
+      - name: Publish diagnostics as annotations
         if: failure()
         run: |
           python3 - <<'PY'
@@ -45,7 +45,7 @@ jobs:
               if 'error' in l.lower() or '✖' in l:
                   keep += raw[i:i+10]
           if not keep:
-              keep = raw[-60:]
+              keep = raw[-120:]
           msg = '\n'.join(keep[:250])[:20000]
           esc = msg.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
           print(f"::error title=Lean build errors::{esc}")
