@@ -140,7 +140,6 @@ theorem dp_witnesses_ok :
 theorem dp_sound {f : TT} (hf : f < 256) :
     ∃ t : FT, t.LeafOK ∧ t.eval = f ∧ t.size = minSizeDp f := by
   have h := allLt_spec dp_witnesses_ok f hf
-  dsimp only at h
   cases h1 : (witnessTable.getD f (FT.leaf 0)).leafOKBool <;> simp [h1] at h
   cases h2 : decide ((witnessTable.getD f (FT.leaf 0)).eval = f) <;> simp [h2] at h
   exact ⟨witnessTable.getD f (FT.leaf 0),
@@ -171,9 +170,7 @@ theorem dp_bellman_raw :
 theorem dp_bellman {g h : TT} (hg : g < 256) (hh : h < 256) :
     minSizeDp (nand8 g h) ≤ minSizeDp g + minSizeDp h + 1 := by
   have h1 := allLt_spec dp_bellman_raw g hg
-  dsimp only at h1
   have h2 := allLt_spec h1 h hh
-  dsimp only at h2
   exact of_decide_eq_true h2
 
 /-- **Completeness (lower bound):** no valid-leaf formula for `t.eval` is smaller than `minSizeDp t.eval`. -/

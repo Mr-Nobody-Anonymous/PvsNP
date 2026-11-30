@@ -123,14 +123,14 @@ theorem wireClusterFrac_forces_gap {X : Type} (C : CostTriple X)
   have h1 : Int.ofNat (den x y * C.Kj x y + num x y * min (C.K x) (C.K y)) ≤
       Int.ofNat (den x y * (C.K x + C.K y) + 8 * den x y) :=
     Int.ofNat_le.mpr h
-  have add_ofNat (a b : Nat) : (a : Int) + (b : Int) = Int.ofNat (a + b) := rfl
-  have mul_ofNat (a b : Nat) : (a : Int) * (b : Int) = Int.ofNat (a * b) := rfl
+  have add_cast (a b : Nat) : (a : Int) + (b : Int) = ((a + b : Nat) : Int) := rfl
+  have mul_cast (a b : Nat) : (a : Int) * (b : Int) = ((a * b : Nat) : Int) := rfl
   have hcast :
       (den x y : Int) * (C.Kj x y : Int) + (num x y : Int) * Int.ofNat (min (C.K x) (C.K y)) ≤
         (den x y : Int) * ((C.K x : Int) + (C.K y : Int)) + (8 : Int) * (den x y : Int) := by
-    change Int.ofNat (den x y * C.Kj x y + num x y * min (C.K x) (C.K y)) ≤
-      Int.ofNat (den x y * (C.K x + C.K y) + 8 * den x y) at h1
-    rw [← add_ofNat, ← mul_ofNat, ← mul_ofNat, ← add_ofNat, ← mul_ofNat, ← add_ofNat, ← mul_ofNat] at h1
+    change ((den x y * C.Kj x y + num x y * min (C.K x) (C.K y) : Nat) : Int) ≤
+      ((den x y * (C.K x + C.K y) + 8 * den x y : Nat) : Int) at h1
+    rw [← add_cast, ← mul_cast, ← mul_cast, ← add_cast, ← mul_cast, ← add_cast, ← mul_cast] at h1
     exact h1
   have hsub : ((C.K x : Int) + (C.K y : Int) - (C.Kj x y : Int) + 8)
       = ((C.K x : Int) + (C.K y : Int) + 8) - (C.Kj x y : Int) := by omega
