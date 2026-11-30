@@ -7,11 +7,10 @@ import PvsNP.Mini
 `PvsNP.Conjecture` states the problem; this module is the formal answer to
 "did this project solve it?".  Everything here is proved in Lean's kernel:
 
-1. **The two worlds are exclusive.** `¬ (PneNP ∧ PeNP)`, and the statements
-   are not interchangeable: `PneNP ↔ PeNP` is *not* a theorem
-   (`PneNP_not_iff_PeNP`).
-2. **The only proof of `PneNP ∨ ¬ PneNP` available is excluded middle**
-   (`Conjecture.PneNP_or_not`); nothing in the development decides which
+1. **The two worlds are exclusive.** `¬ (PneNP ∧ PeNP)`, and the two
+   statements are not interchangeable (`PneNP_not_iff_PeNP`).
+2. **Excluded middle is the only proof of `PneNP ∨ ¬ PneNP` here**
+   (`Conjecture.PneNP_or_not`); nothing in the development says which
    disjunct holds.
 3. **The Shannon counting principle, in general form** (not one numeric
    table): fewer than `N` candidates cannot cover `0, …, N-1`.
@@ -26,8 +25,8 @@ says nothing about SAT or polynomial time.  That gap is the Millennium Prize.
 **What is NOT in this file.** No term of type `PneNP` and no term of type
 `PeNP`.  The build-time gate in `GateNoSolution.lean` / `GateMain.lean`
 enforces this mechanically: `lake build` fails if any declaration ever
-proves the conjecture outright, and `lake exe gate` re-checks it at runtime.
-The absence of such a term is the machine-checkable content of the answer
+decides the conjecture, and `lake exe gate` re-checks it at runtime.  The
+absence of such a term is the machine-checkable content of the answer
 "no, this does not solve P vs NP".
 -/
 
@@ -39,8 +38,8 @@ namespace PvsNP
 recycled as a proof of the other. -/
 theorem PneNP_not_iff_PeNP : ¬ (PneNP ↔ PeNP) := by
   intro h
-  have hpe : PeNP := fun L hL => Classical.byContradiction fun hnP => h.mp ⟨L, hL, hnP⟩ |>.mp L hL
-  exact (PneNP_iff_not_PeNP.mp (h.mpr hpe)) hpe
+  have hnp : PneNP := PneNP_iff_not_PeNP.mpr fun hpe => h.mp hpe |>.mp hpe
+  exact (PneNP_iff_not_PeNP.mp hnp) (h.mp hnp)
 
 /-- At most one of the two worlds is the real one. -/
 theorem not_both_PneNP_and_PeNP : ¬ (PneNP ∧ PeNP) :=
@@ -72,8 +71,8 @@ theorem mem_removeAll {a b : Nat} {l : List Nat} (hb : b ∈ l) (hne : b ≠ a) 
     · have he : removeAll a (c :: t) = c :: removeAll a t := by simp [removeAll, hca]
       rw [he]
       cases hb with
-      | head => exact List.mem_cons_self
-      | tail _ hbt => exact List.mem_cons_of_mem _ (ih hbt)
+      | head => exact .head ..
+      | tail _ hbt => exact .tail _ (ih hbt)
 
 theorem length_removeAll_le (a : Nat) (l : List Nat) :
     (removeAll a l).length ≤ l.length := by
@@ -111,6 +110,10 @@ theorem length_removeAll_lt {a : Nat} {l : List Nat} (h : a ∈ l) :
         have := ih hbt
         omega
 
+/-- Transitivity, spelled out (avoids relying on the `Order` hierarchy). -/
+theorem lt_of_lt_of_le {a b c : Nat} (h₁ : a < b) (h₂ : b ≤ c) : a < c :=
+  Nat.lt_of_lt_of_le h₁ h₂
+
 /-- **Pigeonhole, list form.**  If every `y < N` occurs in `l`, then `l` has
 at least `N` entries. -/
 theorem le_length_of_forall_mem : ∀ (N : Nat) (l : List Nat),
@@ -120,10 +123,10 @@ theorem le_length_of_forall_mem : ∀ (N : Nat) (l : List Nat),
     have hN : N ∈ l := h N (Nat.lt_succ_self N)
     have h' : ∀ y, y < N → y ∈ removeAll N l := by
       intro y hy
-      exact mem_removeAll (h y (Nat.lt_succ_of_lt hy)) (by omega)
+      exact mem_removeAll (h y (Nat.lt_succ_of_lt hy)) (Nat.ne_of_lt hy)
     have ih := le_length_of_forall_mem N (removeAll N l) h'
     have hlt := length_removeAll_lt hN
-    omega
+    exact lt_of_lt_of_le ih hlt.le
 
 /-- **Shannon counting principle.**  Fewer than `N` candidates cannot cover
 all of `0, …, N - 1`: some value is missed. -/
