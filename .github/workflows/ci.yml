@@ -32,8 +32,12 @@ jobs:
         if: failure()
         run: |
           python3 - <<'PY'
-          import re
-          log = open('/tmp/lean-build.log', errors='replace').read()
+          import re, os
+          parts = []
+          for f in ('/tmp/lean-build.log', '/tmp/gate.log'):
+              if os.path.exists(f):
+                  parts.append(f'===== {f} =====\n' + open(f, errors='replace').read())
+          log = '\n'.join(parts)
           log = re.sub(r'\x1b\[[0-9;]*m', '', log)
           raw = log.splitlines()
           keep = []
@@ -49,7 +53,9 @@ jobs:
 
       - name: Run no-solution gate (conjecture must not be proved)
         working-directory: lean
-        run: lake exe gate
+        run: |
+          set -o pipefail
+          lake exe gate 2>&1 | tee /tmp/gate.log
 
       - name: Run Lean tests
         working-directory: lean

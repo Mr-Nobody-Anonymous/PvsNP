@@ -1,6 +1,6 @@
 name = "PvsNP"
 version = "0.1.0"
-defaultTargets = ["PvsNP", "test"]
+defaultTargets = ["PvsNP", "test", "gate", "gateNoSolution"]
 
 [[lean_lib]]
 name = "PvsNP"
