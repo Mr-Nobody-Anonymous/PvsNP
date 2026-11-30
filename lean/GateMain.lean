@@ -82,7 +82,8 @@ def RULES : Array String :=
 /-- Re-parse each source file of `lean/` and apply the rule in its environment. -/
 def checkSources (leanDir : System.FilePath := ".") : IO (Array String) := do
   let sub : Array String ← try
-      (← (leanDir / "PvsNP").readDir).map (fun e => "PvsNP/" ++ e.fileName)
+      let entries ← (leanDir / "PvsNP").readDir
+      pure (entries.map fun e => "PvsNP/" ++ e.fileName)
     catch _ => pure #[]
   let files := sub.toList ++ RULES.toList
   let mut bad : Array String := #[]
@@ -94,7 +95,7 @@ def checkSources (leanDir : System.FilePath := ".") : IO (Array String) := do
     let env ← Lean.importModules imports {} (loadExts := false)
     for n in offenders env do
       bad := bad.push s!"{f}: {n}"
-  bad
+  return bad
 
 end PvsNP.Gate
 
