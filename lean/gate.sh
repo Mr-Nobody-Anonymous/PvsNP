@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
-# Build-time P-vs-NP no-solution gate.
+# P-vs-NP no-solution gate.
 #
-#   1. elaboration-time gate: `gateNoSolution` (GateNoSolution.lean) runs
-#      during `lake build` — the library target imports it, so a declaration
-#      of type PneNP or PeNP outright fails the build;
-#   2. runtime gate: `lake exe gate` (GateMain.lean) re-runs the same scan
-#      over the environment of the built library;
-#   3. axiom audit: every theorem in `PvsNP.Verdict` is checked for a
-#      `sorryAx` derivation.
+#   1. elaboration-time check: `gateNoSolution` (GateNoSolution.lean) is part of
+#      `lake build` — a declaration of type PneNP or PeNP fails the build;
+#   2. runtime check: `lake exe gate` (GateMain.lean) scans the library
+#      environment AND re-parses every source file of lean/;
+#   3. axiom audit: every theorem of `PvsNP.Verdict` is checked for `sorryAx`.
 set -euo pipefail
 cd "$(dirname "$0")"
 echo "== [1/3] elaboration-time gate (part of lake build) =="
-lake build PvsNP
+lake build
 echo "== [2/3] runtime gate =="
 lake exe gate
 echo "== [3/3] axiom audit of PvsNP.Verdict =="

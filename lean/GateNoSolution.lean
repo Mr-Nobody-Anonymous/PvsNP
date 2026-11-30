@@ -4,33 +4,33 @@ import PvsNP.Conjecture
 /-!
 # gateNoSolution — a build-time check that the conjecture is NOT proved here
 
-`lake build` fails if a declaration in the development closes
-`PvsNP.PneNP` or `PvsNP.PeNP` through a proof that is not already a
-hypothesis.
+`lake build` fails if a declaration in the development decides
+`PvsNP.PneNP` or `PvsNP.PeNP`.
 
-The point is not to forbid a future proof — if one is found, delete this file
-and collect the prize.  The point is to make the answer "no, this
+The point is not to forbid a future proof — if one is found, delete this
+module and collect the prize.  The point is to make the answer "no, this
 formalization does not solve P vs NP" **machine-checkable**, instead of a
 sentence in a README.  `#print axioms` tells you which axioms a proof leans
 on; this gate tells you that no proof of the conjecture exists here at all.
 
-The detection is deliberately syntactic and explainable (`isCancelling`):
+The rule (`PvsNP.Gate.isCancelling`, shared with `GateMain.lean`):
 
-* **Hypothesis-typed closure is allowed.**  A declaration whose type mentions
-  `PneNP`/`PeNP` only in hypotheses returns the conjecture unchanged — for
-  example `SAT_separates_implies_PneNP : SAT_separates → PneNP` and
-  `F17_KK : (¬ F17_ChainRule → PneNP) ∧ (F17_ChainRule → PeNP)`.  Such a
-  theorem decides nothing; it only transports a hypothesis.
-* **Forcing closure is rejected.**  If the conclusion is `PneNP`/`PeNP` and
-  some hypothesis *contains* `PneNP`/`PeNP` as a proper subexpression but is
-  not itself one of the two propositions (e.g. `PneNP → False`), the proof
-  proves the conjecture by contradiction — i.e. it decides it.  Rejected.
-* **Bare closure is rejected.**  A conclusive occurrence of the conjecture
-  type anywhere outside a top-level hypothesis (a bare `PneNP`, a
-  conjunction `PneNP ∧ Q`, a disjunct `PneNP ∨ Q`, …) is rejected.
+* a **bare conclusive** occurrence of `PneNP`/`PeNP` — the whole type, a
+  conjunct `PneNP ∧ Q`, a disjunct `PneNP ∨ Q`, … — decides the conjecture;
+* a **forcing hypothesis** — a hypothesis that contains the conjecture as a
+  proper subexpression, e.g. `PneNP → False` — proves it by contradiction;
+* **hypothesis transport** (`SAT_separates → PneNP`) and identity-flavoured
+  shapes (`PneNP → PneNP`) decide nothing and are allowed.
 
-`GateMain.lean` (`lake exe gate`) is the executable twin; `gate.sh` runs
-build + gate + axiom audit in one command.
+Two checks run at elaboration time; both `throwError`, so `lake build` fails:
+
+1. **Library census.**  Every declaration of this module (hence every
+   declaration of `PvsNP` and its imports, re-exported here) is scanned and
+   offenders are reported.  Wired into `lake build` as `lean_lib
+   gateNoSolution`.
+The executable twin `lake exe gate` (`GateMain.lean`) additionally re-parses
+the sources of `lean/` and re-runs the same rule in each import environment,
+so a proof that bypasses this module's imports is still caught.
 -/
 
 open Lean Elab Command
@@ -48,9 +48,20 @@ def isConjecture (e : Expr) : Bool :=
   e.isConstOf ``PvsNP.PneNP || e.isConstOf ``PvsNP.PeNP
 
 /-- Does `e` contain the conjecture as a proper subexpression?
-`subexpressions` is transitively closed, so checking membership decides it. -/
-def containsConjectureProperly (e : Expr) : Bool :=
-  e.subexpressions.any isConjecture
+`Expr.getUsedConstants` only collects `Expr.const` nodes, so this walks the
+syntax explicitly (cheap: statements are small). -/
+partial def containsConjectureProperly (e : Expr) : Bool :=
+  go e.consumeMData
+where
+  go : Expr → Bool
+  | .app f a => containsConjectureProperly f || containsConjectureProperly a
+  | .lam _ t b _ => containsConjectureProperly t || containsConjectureProperly b
+  | .forallE _ t b _ => containsConjectureProperly t || containsConjectureProperly b
+  | .letE _ t v b _ =>
+    containsConjectureProperly t || containsConjectureProperly v || containsConjectureProperly b
+  | .mdata _ b => containsConjectureProperly b
+  | .proj _ _ b => containsConjectureProperly b
+  | e => isConjecture e
 
 /-- Peel `∀`/`→` binders; returns the hypotheses (domain types) and the
 conclusion.  `∀ x : PneNP, …` counts as a hypothesis just like `PneNP → …`. -/
@@ -61,15 +72,14 @@ partial def splitHyps : Expr → Array Expr × Expr
   | c => (#[], c)
 
 /-- `true` iff the statement decides the conjecture.  This is the gate rule
-documented above; everything except a bare conclusive occurrence or a
-forcing hypothesis is treated as honest. -/
+documented above. -/
 def isCancelling (ty : Expr) : Bool :=
   let (hyps, concl) := splitHyps ty
   let conclusionBad := mentionsConjecture concl && !isConjecture concl
   let forcing := hyps.any fun d => !isConjecture d && containsConjectureProperly d
   conclusionBad || forcing
 
-/-- Every declaration that decides the conjecture. -/
+/-- Every declaration in `env` that decides the conjecture. -/
 def offenders (env : Environment) : Array Name := Id.run do
   let mut bad : Array Name := #[]
   for (n, _) in env.constants.toList do
@@ -94,7 +104,7 @@ end PvsNP.Gate
 open PvsNP.Gate in
 run_cmd do
   let env ← getEnv
-  -- (1) Report the census, so it appears in every build log.
+  -- (1) Census, so it appears in every build log.
   let rows := census env
   logInfo m!"conjecture census: {rows.size} declaration(s) mention PneNP/PeNP"
   for (n, ty) in rows do

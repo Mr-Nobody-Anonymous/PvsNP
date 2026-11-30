@@ -36,8 +36,18 @@ def isConjecture (e : Expr) : Bool :=
   let e := e.consumeMData
   e.isConstOf ``PvsNP.PneNP || e.isConstOf ``PvsNP.PeNP
 
-def containsConjectureProperly (e : Expr) : Bool :=
-  e.subexpressions.any isConjecture
+partial def containsConjectureProperly (e : Expr) : Bool :=
+  go e.consumeMData
+where
+  go : Expr → Bool
+  | .app f a => containsConjectureProperly f || containsConjectureProperly a
+  | .lam _ t b _ => containsConjectureProperly t || containsConjectureProperly b
+  | .forallE _ t b _ => containsConjectureProperly t || containsConjectureProperly b
+  | .letE _ t v b _ =>
+    containsConjectureProperly t || containsConjectureProperly v || containsConjectureProperly b
+  | .mdata _ b => containsConjectureProperly b
+  | .proj _ _ b => containsConjectureProperly b
+  | e => isConjecture e
 
 /-- Gate rule, identical to `GateNoSolution.isCancelling`. -/
 def isCancelling (ty : Expr) : Bool :=
@@ -58,12 +68,19 @@ def offenders (env : Environment) : Array Name := Id.run do
 end PvsNP.Gate
 
 def main : IO UInt32 := do
+  -- Layer 1: the environment of the imported library (`PvsNP.Conjecture`).
   let env ← Lean.getEnv
-  let bad := PvsNP.Gate.offenders env
-  if bad.isEmpty then
-    IO.println "gate: PASS — no declaration in the development decides PneNP or PeNP."
-    IO.println "gate: (the conjecture is stated, never decided; see PvsNP/Verdict.lean)"
+  let bad₁ := PvsNP.Gate.offenders env
+  IO.println s!"gate[library]: {if bad₁.isEmpty then "PASS" else "FAIL"} \
+— {bad₁.size} offending declaration(s)"
+  -- Layer 2: re-parse the sources of `lean/` and re-run the rule in each.
+  let bad₂ ← PvsNP.Gate.checkSources "."
+  IO.println s!"gate[sources]: {if bad₂.isEmpty then "PASS" else "FAIL"} \
+— {bad₂.size} offending declaration(s)"
+  if bad₁.isEmpty && bad₂.isEmpty then
+    IO.println "gate: PASS — the conjecture is stated, never decided (see PvsNP/Verdict.lean)."
     return 0
   else
-    IO.println s!"gate: FAIL — declaration(s) decide the conjecture: {bad.toList}"
+    for b in bad₁ do IO.println s!"  library offender: {b}"
+    for b in bad₂ do IO.println s!"  source offender:  {b}"
     return 1
