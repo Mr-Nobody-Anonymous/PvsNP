@@ -35,12 +35,14 @@ namespace PvsNP
 /-! ## 1. The two conjectures are exclusive -/
 
 /-- `PneNP` and `PeNP` are not logically equivalent — no proof of one can be
-recycled as a proof of the other. -/
+recycled as a proof of the other.  (`PneNP ↔ PeNP` would make `PeNP`
+equivalent to `¬ PeNP`, since `PneNP` already is.) -/
 theorem PneNP_not_iff_PeNP : ¬ (PneNP ↔ PeNP) := by
   intro h
   have hnp : PneNP :=
     PneNP_iff_not_PeNP.mpr fun hpe => (PneNP_iff_not_PeNP.mp (h.mp hpe)) hpe
-  exact (PneNP_iff_not_PeNP.mp hnp) (h.mp hnp)
+  have hpe : PeNP := h.mp hnp
+  exact (PneNP_iff_not_PeNP.mp hnp) hpe
 
 /-- At most one of the two worlds is the real one. -/
 theorem not_both_PneNP_and_PeNP : ¬ (PneNP ∧ PeNP) :=
