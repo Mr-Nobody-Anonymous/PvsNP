@@ -44,6 +44,19 @@ jobs:
         working-directory: lean
         run: lake exe test
 
+      - name: Report gate census (also proves the gate output is visible)
+        working-directory: lean
+        run: |
+          set -o pipefail
+          lake env lean GateNoSolution.lean 2>&1 | tee /tmp/gate-elab.log
+          python3 - <<'PY'
+          import re
+          txt = re.sub(r'\x1b\[[0-9;]*m', '', open('/tmp/gate-elab.log', errors='replace').read())
+          lines = [l for l in txt.splitlines() if 'census' in l or l.strip().startswith('•') or 'PASS' in l or 'FAIL' in l]
+          esc = '\n'.join(lines[:40]).replace('%', '%25').replace('\n', '%0A')
+          print(f"::notice title=no-solution gate::{esc}")
+          PY
+
       - name: Publish diagnostics as annotations
         if: failure()
         run: |
