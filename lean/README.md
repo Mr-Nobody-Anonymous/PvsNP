@@ -21,6 +21,9 @@ Built and tested with **Lean 4.36.0**, zero `sorry`, on 29 November 2026.
 | `PvsNP/Statements.lean` | Formal shapes of all 17 mini-problems (`F12_BGS`, `F13_Algebrization`, `F14_Williams`, `F17_ChainRule` updated) | ✅ statements compiled |
 | `PvsNP/WireCluster.lean` | `CostTriple`, template no-go theorems, `WireClusterFrac`, open `WireCluster` / `GapFamily` defs | ✅ proved (no-go + `WireClusterFrac`) |
 | `PvsNP/FormulaShare.lean` | Pure `Init` DAG-sharing & inclusion-exclusion proof for `FT`, instantiating `WireClusterFrac` | ✅ proved |
+| `PvsNP/Verdict.lean` | formal answer "did this solve P vs NP?": `PneNP_not_iff_PeNP`, `not_both_PneNP_and_PeNP`, general Shannon counting (`exists_not_mem`) and the re-derived 4-variable instance `shannon_requires_4_gates` | ✅ proved |
+| `GateNoSolution.lean` | elaboration-time gate: fails the build if any declaration *decides* `PneNP`/`PeNP`; prints the census of statements that mention them | ✅ PASS (0 offenders) |
+| `GateMain.lean` | `lake exe gate`: same rule, re-run over the library **and** over every re-parsed source file of `lean/` | ✅ PASS (0 offenders) |
 | `TestMain.lean` | 15 runtime assertions cross-validating `experiments.py` | ✅ 15/15 PASS |
 
 ## Machine-checked results
@@ -51,14 +54,47 @@ Built and tested with **Lean 4.36.0**, zero `sorry`, on 29 November 2026.
 * `PneNP_iff_not_PeNP`, `PneNP_or_not`, `SAT_separates_implies_PneNP` —
   the statement-level scaffolding around the conjecture.
 
+## The no-solution gate
+
+The honest answer to "did this solve P vs NP?" is part of the build, not a remark:
+
+* **Rule** (`PvsNP.Gate.isDecisive`).  A declaration *decides* the conjecture iff its
+  statement is a closed proof of `PneNP` or `PeNP`, or a closed proof of the negation
+  (`False` from a single hypothesis that is the conjecture or its negation).
+* **Allowed** (and present): `SAT_separates_implies_PneNP : SAT_separates → PneNP`,
+  `PneNP_iff_not_PeNP`, `PneNP_or_not`, `¬ (PneNP ∧ PeNP)`, the `F17_KK` conjunction —
+  statements *about* the conjecture that decide nothing.
+* **Two layers.**  `lake env lean GateNoSolution.lean` scans the whole library
+  environment; `lake exe gate` additionally re-parses each file of `lean/` and applies
+  the rule in its import environment.  Both fail CI on an offender.
+* **Known limit.**  A bare `theorem bad : False` that never mentions `PneNP`/`PeNP` is
+  invisible to any type-based gate (in Lean, a closed proof of `False` would poison
+  every later proof); only the kernel's own soundness guards that case.
+
+CI output on the current tree:
+
+```
+conjecture census: 3 declaration(s) mention PneNP/PeNP
+  • PvsNP.SAT_separates_implies_PneNP : PvsNP.SAT_separates -> PvsNP.PneNP
+  • PvsNP.PneNP_or_not : Or PvsNP.PneNP (Not PvsNP.PneNP)
+  • PvsNP.PneNP_iff_not_PeNP : Iff PvsNP.PneNP (Not PvsNP.PeNP)
+gateNoSolution: PASS — no declaration decides PneNP or PeNP.
+gate[library]: PASS — 0 offending declaration(s)
+gate[sources]: PASS — 0 offending declaration(s)
+```
+
 ## How to build and test
 
 ```bash
-lake build      # checks every proof, incl. native_decide computations
-lake exe test   # runs the 15 runtime assertions
+lake build                        # checks every proof, incl. native_decide computations
+lake env lean GateNoSolution.lean # no-solution gate (census in the output)
+lake exe gate                     # no-solution gate, library + every source file
+lake exe test                     # runs the 15 runtime assertions
 ```
 
-Last CI run on Lean 4.36.0 (`lake build` + `lake exe test`): `Build completed successfully (36 jobs)` and `ALL TESTS PASSED` (15/15).
+or all of it at once: `./gate.sh`.
+
+Last CI run on Lean 4.36.0 (`lake build` + gates + `lake exe test`): `Build completed successfully (43 jobs)`, `gateNoSolution: PASS`, `gate: PASS`, and `ALL TESTS PASSED` (15/15).
 
 ## Trust notes (axiom audit via `#print axioms`)
 
