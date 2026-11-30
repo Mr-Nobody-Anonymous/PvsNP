@@ -57,18 +57,20 @@ def leafOKBool : FT → Bool
 
 theorem leafOK_of_leafOKBool {t : FT} (h : t.leafOKBool = true) : t.LeafOK := by
   induction t with
-  | leaf a => exact of_decide_eq_true h
+  | leaf a =>
+    have h' : decide (a ∈ leafVals) = true := h
+    exact of_decide_eq_true h'
   | nand a b iha ihb =>
     cases ha : a.leafOKBool <;> simp [leafOKBool, ha] at h
     exact ⟨iha ha, ihb h⟩
 
 theorem leafVals_lt_256 {a : TT} (h : a ∈ leafVals) : a < 256 := by
   simp [leafVals] at h
-  omega
+  rcases h with rfl | rfl | rfl | rfl | rfl <;> decide
 
 theorem nand8_lt_256 (a b : TT) : nand8 a b < 256 := by
   unfold nand8
-  omega
+  exact Nat.lt_succ_of_le (Nat.sub_le 255 (a &&& b))
 
 theorem eval_lt_256 (t : FT) (h : t.LeafOK) : t.eval < 256 := by
   cases t with

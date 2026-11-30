@@ -120,10 +120,13 @@ theorem wireClusterFrac_forces_gap {X : Type} (C : CostTriple X)
     (num x y : Int) * (Int.ofNat (min (C.K x) (C.K y))) ≤
       (den x y : Int) * ((C.K x : Int) + (C.K y : Int) - (C.Kj x y : Int) + 8) := by
   obtain ⟨_, _, h⟩ := hW x y
+  have h1 : Int.ofNat (den x y * C.Kj x y + num x y * min (C.K x) (C.K y)) ≤
+      Int.ofNat (den x y * (C.K x + C.K y) + 8 * den x y) :=
+    Int.ofNat_le.mpr h
   have hcast :
       (den x y : Int) * (C.Kj x y : Int) + (num x y : Int) * Int.ofNat (min (C.K x) (C.K y)) ≤
         (den x y : Int) * ((C.K x : Int) + (C.K y : Int)) + 8 * (den x y : Int) := by
-    exact_mod_cast h
+    simpa [Int.ofNat_add, Int.ofNat_mul] using h1
   have hsub : ((C.K x : Int) + (C.K y : Int) - (C.Kj x y : Int) + 8)
       = ((C.K x : Int) + (C.K y : Int) + 8) - (C.Kj x y : Int) := by omega
   have hmul : (den x y : Int) * ((C.K x : Int) + (C.K y : Int) - (C.Kj x y : Int) + 8)
@@ -141,12 +144,10 @@ theorem wireClusterFrac_of_shared {X : Type} (C : CostTriple X) (S : X → X →
     (hle : ∀ x y : X, S x y ≤ min (C.K x) (C.K y)) :
     WireClusterFrac C S (fun x y => max 1 (min (C.K x) (C.K y))) := by
   intro x y
-  set m := min (C.K x) (C.K y)
-  set d := max 1 m
-  have hd_pos : 0 < d := by omega
-  have hS_le_d : S x y ≤ d := by
-    have := hle x y
-    omega
+  let m := min (C.K x) (C.K y)
+  let d := max 1 m
+  have hd_pos : 0 < d := Nat.lt_of_lt_of_le Nat.zero_lt_one (Nat.le_max_left 1 m)
+  have hS_le_d : S x y ≤ d := Nat.le_trans (hle x y) (Nat.le_max_right 1 m)
   refine ⟨hd_pos, hS_le_d, ?_⟩
   have h1 : d * (C.Kj x y + S x y) ≤ d * (C.K x + C.K y + 8) :=
     Nat.mul_le_mul_left d (hbound x y)
