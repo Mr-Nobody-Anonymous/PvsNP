@@ -140,12 +140,12 @@ theorem dp_witnesses_ok :
 theorem dp_sound {f : TT} (hf : f < 256) :
     ∃ t : FT, t.LeafOK ∧ t.eval = f ∧ t.size = minSizeDp f := by
   have h := allLt_spec dp_witnesses_ok f hf
-  cases h1 : (witnessTable.getD f (FT.leaf 0)).leafOKBool <;> simp [h1] at h
-  cases h2 : decide ((witnessTable.getD f (FT.leaf 0)).eval = f) <;> simp [h2] at h
+  rw [Bool.and_eq_true, Bool.and_eq_true] at h
+  rcases h with ⟨⟨h1, h2⟩, h3⟩
   exact ⟨witnessTable.getD f (FT.leaf 0),
     FT.leafOK_of_leafOKBool h1,
     of_decide_eq_true h2,
-    of_decide_eq_true h⟩
+    of_decide_eq_true h3⟩
 
 theorem dp_leaf_0   : minSizeDp 0   = 0 := by native_decide
 theorem dp_leaf_255 : minSizeDp 255 = 0 := by native_decide

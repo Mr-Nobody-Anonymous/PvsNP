@@ -327,7 +327,7 @@ theorem ftDagTriple_wireClusterFrac :
 /-- Consequence: shared subtrees directly force a lower bound on joint savings. -/
 theorem ftDagTriple_gap_bound (tx ty : FT) :
     (sharedNands tx ty : Int) * (Int.ofNat (min tx.size ty.size)) ≤
-      (max 1 (min tx.size ty.size) : Int) *
+      ((max 1 (min tx.size ty.size) : Nat) : Int) *
         ((tx.size : Int) + (ty.size : Int) - (dagCostPair tx ty : Int) + 8) :=
   CostTriple.wireClusterFrac_forces_gap ftDagTriple sharedNands
     (fun a b => max 1 (min a.size b.size)) ftDagTriple_wireClusterFrac tx ty
