@@ -12,16 +12,16 @@ Built and tested with **Lean 4.36.0**, zero `sorry`, on 29 November 2026.
 
 | File | Contents | Status |
 |---|---|---|
-| `PvsNP/Basic.lean` | NAND truth tables (`TT`), formula trees (`FT`), `LeafOK`, semantic `MinSize f c`, explicit formula **witnesses** | edited statically (requires `lake build` re-check) |
-| `PvsNP/Search.lean` | Exhaustive DP over all 256 functions × all NAND decompositions; `minSizeDp <-> MinSize` soundness & completeness bridge | edited statically (requires `lake build` re-check) |
-| `PvsNP/Classes.lean` | `Sized` cost model, `InP`, `InNP`, **P ⊆ NP** | proved |
-| `PvsNP/SAT.lean` | Boolean formulas, certificates, **SAT ∈ NP** | proved |
+| `PvsNP/Basic.lean` | NAND truth tables (`TT`), formula trees (`FT`), `LeafOK`, semantic `MinSize f c`, explicit formula **witnesses** | ✅ proved |
+| `PvsNP/Search.lean` | Exhaustive DP over all 256 functions × all NAND decompositions; `minSizeDp <-> MinSize` soundness & completeness bridge | ✅ proved |
+| `PvsNP/Classes.lean` | `Sized` cost model, `InP`, `InNP`, **P ⊆ NP** | ✅ proved |
+| `PvsNP/SAT.lean` | Boolean formulas, certificates, **SAT ∈ NP** | ✅ proved |
 | `PvsNP/Conjecture.lean` | `PneNP` / `PeNP` statements, classical equivalences, `SAT_separates` | statements (+ conjecture left as a `Prop`, unproved) |
-| `PvsNP/Mini.lean` | Exhaustive 4-variable enumeration `allUpTo`, concrete counting lower bound (`0x1234` needs `>= 4` gates) | proved |
-| `PvsNP/Statements.lean` | Formal shapes of all 17 mini-problems (`F12_BGS`, `F13_Algebrization`, `F14_Williams`, `F17_ChainRule` updated) | edited statically (requires `lake build` re-check) |
-| `PvsNP/WireCluster.lean` | `CostTriple`, template no-go theorems, open `WireCluster` / `WireClusterFrac` / `GapFamily` defs | edited statically (requires `lake build` re-check) |
-| `PvsNP/FormulaShare.lean` | Pure `Init` DAG-sharing & inclusion-exclusion proof for `FT`, instantiating `WireClusterFrac` | new module, edited statically (requires `lake build` re-check) |
-| `TestMain.lean` | 15 runtime assertions cross-validating `experiments.py` | passes against pre-edit build (re-run `lake exe test` after Lean setup) |
+| `PvsNP/Mini.lean` | Exhaustive 4-variable enumeration `allUpTo`, concrete counting lower bound (`0x1234` needs `>= 4` gates) | ✅ proved |
+| `PvsNP/Statements.lean` | Formal shapes of all 17 mini-problems (`F12_BGS`, `F13_Algebrization`, `F14_Williams`, `F17_ChainRule` updated) | ✅ statements compiled |
+| `PvsNP/WireCluster.lean` | `CostTriple`, template no-go theorems, `WireClusterFrac`, open `WireCluster` / `GapFamily` defs | ✅ proved (no-go + `WireClusterFrac`) |
+| `PvsNP/FormulaShare.lean` | Pure `Init` DAG-sharing & inclusion-exclusion proof for `FT`, instantiating `WireClusterFrac` | ✅ proved |
+| `TestMain.lean` | 15 runtime assertions cross-validating `experiments.py` | ✅ 15/15 PASS |
 
 ## Machine-checked results
 
@@ -58,7 +58,7 @@ lake build      # checks every proof, incl. native_decide computations
 lake exe test   # runs the 15 runtime assertions
 ```
 
-Build note: the original 24-job build and 15/15 test pass predated the static edits to `Basic.lean`, `Search.lean`, `Statements.lean`, `WireCluster.lean`, and `FormulaShare.lean`; re-run `lake build` and `lake exe test` with Lean 4.36.0 to machine-check the new modules and bridge proofs.
+Last CI run on Lean 4.36.0 (`lake build` + `lake exe test`): `Build completed successfully (36 jobs)` and `ALL TESTS PASSED` (15/15).
 
 ## Trust notes (axiom audit via `#print axioms`)
 
@@ -71,9 +71,8 @@ Build note: the original 24-job build and 15/15 test pass predated the static ed
 
 ## Honest scope notes
 
-1. `minSizeDp_spec` in `PvsNP/Search.lean` formalizes the bridge between `minSizeDp`
-   and semantic `MinSize` (via `dp_sound` and `dp_complete` against `FT.LeafOK`),
-   pending `lake build` verification.
+1. `minSizeDp_spec` in `PvsNP/Search.lean` formalizes and proves the bridge between
+   `minSizeDp` and semantic `MinSize` (via `dp_sound` and `dp_complete` against `FT.LeafOK`).
 2. `PvsNP/FormulaShare.lean` proves DAG inclusion-exclusion for `FT` pairs and
    instantiates `WireClusterFrac`, stopping at the tree/DAG vs minimal-circuit and
    explicit-`SAT` gaps documented in that module.

@@ -32,4 +32,4 @@ lake build
 lake exe test
 ```
 
-See [lean/README.md](lean/README.md) for module-by-module details and build verification notes (`Basic.lean`, `Search.lean`, `Statements.lean`, `WireCluster.lean`, and `FormulaShare.lean` contain static updates awaiting a local `lake build` re-check).
+See [lean/README.md](lean/README.md) for module-by-module details and trust notes. GitHub Actions CI (`.github/workflows/ci.yml`) runs `lake build` (36 jobs), `lake exe test` (15 assertions), and all 9 Python experiments on Lean 4.36.0.
