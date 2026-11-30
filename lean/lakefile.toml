@@ -9,9 +9,9 @@ name = "PvsNP"
 name = "test"
 root = "TestMain"
 
--- Build-time "no P vs NP solution here" gate: elaboration-time check.
-lean_lib where
-  name = "gateNoSolution"
+# Build-time "no P vs NP solution here" gate (elaboration-time check).
+[[lean_lib]]
+name = "gateNoSolution"
 
 [[lean_exe]]
 name = "gate"
