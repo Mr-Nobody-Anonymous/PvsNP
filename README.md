@@ -29,6 +29,22 @@ allowed, and are exactly what the repository contains. If a real proof is ever a
 `lake build` fails until the gate is deleted, which is the honest way to make a claim
 falsifiable.
 
+### What, exactly, is missing?
+
+`PvsNP/Missing.lean` names the single unproved proposition:
+
+```lean
+def LastMile : Prop := ¬ InP SAT                              -- no poly-time SAT decider
+
+theorem lastMile_implies_PneNP (h : LastMile) : PneNP :=
+  ⟨SAT, SAT_in_NP, h⟩
+```
+
+Since `SAT ∈ NP` is already proved, the whole distance to the Millennium
+Prize is `LastMile`.  Two honest limits on that statement: Cook–Levin
+(NP-hardness of SAT) is not formalized here, so the reduction is one-way; and
+`InP`/`InNP` are the poly-cost abstraction, not an explicit TM model.
+
 `Verdict.lean` also proves, without `sorry`:
 
 * `PneNP_not_iff_PeNP`, `not_both_PneNP_and_PeNP` — the two worlds are exclusive;

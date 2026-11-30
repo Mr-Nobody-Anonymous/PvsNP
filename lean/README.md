@@ -21,6 +21,7 @@ Built and tested with **Lean 4.36.0**, zero `sorry`, on 29 November 2026.
 | `PvsNP/Statements.lean` | Formal shapes of all 17 mini-problems (`F12_BGS`, `F13_Algebrization`, `F14_Williams`, `F17_ChainRule` updated) | ✅ statements compiled |
 | `PvsNP/WireCluster.lean` | `CostTriple`, template no-go theorems, `WireClusterFrac`, open `WireCluster` / `GapFamily` defs | ✅ proved (no-go + `WireClusterFrac`) |
 | `PvsNP/FormulaShare.lean` | Pure `Init` DAG-sharing & inclusion-exclusion proof for `FT`, instantiating `WireClusterFrac` | ✅ proved |
+| `PvsNP/Missing.lean` | **the exact last mile**: `LastMile := ¬ InP SAT`, `lastMile_implies_PneNP` (with `SAT_in_NP`, the missing theorem *is* the conjecture), `PeNP_implies_SAT_inP`, `sat_dichotomy` | ✅ proved (the unproved `LastMile` is a `def`, not an axiom) |
 | `PvsNP/Verdict.lean` | formal answer "did this solve P vs NP?": `PneNP_not_iff_PeNP`, `not_both_PneNP_and_PeNP`, general Shannon counting (`exists_not_mem`) and the re-derived 4-variable instance `shannon_requires_4_gates` | ✅ proved |
 | `GateNoSolution.lean` | elaboration-time gate: fails the build if any declaration *decides* `PneNP`/`PeNP`; prints the census of statements that mention them | ✅ PASS (0 offenders) |
 | `GateMain.lean` | `lake exe gate`: same rule, re-run over the library **and** over every re-parsed source file of `lean/` | ✅ PASS (0 offenders) |
@@ -53,6 +54,29 @@ Built and tested with **Lean 4.36.0**, zero `sorry`, on 29 November 2026.
   via `eval_congr` + `getElem?_listOf`.
 * `PneNP_iff_not_PeNP`, `PneNP_or_not`, `SAT_separates_implies_PneNP` —
   the statement-level scaffolding around the conjecture.
+
+## What is missing (formally)
+
+`PvsNP/Missing.lean` names the single unproved proposition:
+
+```lean
+def LastMile : Prop := ¬ InP SAT
+
+theorem lastMile_implies_PneNP (h : LastMile) : PneNP :=
+  ⟨SAT, SAT_in_NP, h⟩
+```
+
+`SAT_in_NP` is a theorem in this repository, so `LastMile` **is** `PneNP`
+verbatim.  Nothing here proves `LastMile`, and no one else has either.
+
+Two gaps keep the reduction one-directional (documented in the module):
+Cook–Levin (**SAT is NP-complete**) is not formalized, so we cannot say that
+*every* route to `PneNP` must separate SAT; and `InP`/`InNP` use the
+poly-bounded cost model rather than an explicit Turing machine.  Beyond the
+formalization, the mathematics that is missing is a superpolynomial lower
+bound for an explicit function against unrestricted circuits, by a technique
+that is simultaneously non-relativizing, non-naturalizing and
+non-algebrizing — none exists.
 
 ## The no-solution gate
 
