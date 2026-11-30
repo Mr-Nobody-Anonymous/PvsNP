@@ -34,7 +34,7 @@ jobs:
           python3 - <<'PY'
           import re, os
           parts = []
-          for f in ('/tmp/lean-build.log', '/tmp/gate.log'):
+          for f in ('/tmp/lean-build.log', '/tmp/gate-elab.log', '/tmp/gate.log'):
               if os.path.exists(f):
                   parts.append(f'===== {f} =====\n' + open(f, errors='replace').read())
           log = '\n'.join(parts)
@@ -50,6 +50,12 @@ jobs:
           esc = msg.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
           print(f"::error title=Lean build errors::{esc}")
           PY
+
+      - name: Build-time gate (elaboration-time; census in the build log)
+        working-directory: lean
+        run: |
+          set -o pipefail
+          lake env lean GateNoSolution.lean 2>&1 | tee /tmp/gate-elab.log
 
       - name: Run no-solution gate (conjecture must not be proved)
         working-directory: lean

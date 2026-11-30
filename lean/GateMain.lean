@@ -69,7 +69,7 @@ end PvsNP.Gate
 
 def main : IO UInt32 := do
   -- Layer 1: the environment of the imported library (`PvsNP.Conjecture`).
-  let env ← Lean.getEnv
+  let env ← Lean.importModules #[{ module := `PvsNP.Conjecture }] {} (loadExts := false)
   let bad₁ := PvsNP.Gate.offenders env
   IO.println s!"gate[library]: {if bad₁.isEmpty then "PASS" else "FAIL"} \
 — {bad₁.size} offending declaration(s)"

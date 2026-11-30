@@ -1,6 +1,6 @@
 name = "PvsNP"
 version = "0.1.0"
-defaultTargets = ["PvsNP", "test", "gate", "gateNoSolution"]
+defaultTargets = ["PvsNP", "test", "gate"]
 
 [[lean_lib]]
 name = "PvsNP"
@@ -8,10 +8,6 @@ name = "PvsNP"
 [[lean_exe]]
 name = "test"
 root = "TestMain"
-
-# Build-time "no P vs NP solution here" gate (elaboration-time check).
-[[lean_lib]]
-name = "gateNoSolution"
 
 [[lean_exe]]
 name = "gate"
