@@ -40,7 +40,7 @@ equivalent to `¬ PeNP`, since `PneNP` already is.) -/
 theorem PneNP_not_iff_PeNP : ¬ (PneNP ↔ PeNP) := by
   intro h
   have hnp : PneNP :=
-    PneNP_iff_not_PeNP.mpr fun hpe => (PneNP_iff_not_PeNP.mp (h.mp hpe)) hpe
+    PneNP_iff_not_PeNP.mpr fun hpe => (PneNP_iff_not_PeNP.mp (h.mpr hpe)) hpe
   have hpe : PeNP := h.mp hnp
   exact (PneNP_iff_not_PeNP.mp hnp) hpe
 
