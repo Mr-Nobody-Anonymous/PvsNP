@@ -117,7 +117,7 @@ def main : IO UInt32 := do
       Lean.initSearchPath (← Lean.getBuildDir)
     catch _ => pure ()
   -- Layer 1: the environment of the library itself.
-  let env ← Lean.importModules #[{ module := `PvsNP.Conjecture }] {} (loadExts := false)
+  let env ← Lean.importModules #[{ module := `PvsNP }] {} (loadExts := false)
   let bad₁ := PvsNP.Gate.offenders env
   IO.println s!"gate[library]: {if bad₁.isEmpty then "PASS" else "FAIL"} — {bad₁.size} offending declaration(s)"
   -- Layer 2: the sources of `lean/`.
