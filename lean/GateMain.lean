@@ -56,6 +56,30 @@ def isCancelling (ty : Expr) : Bool :=
   let forcing := hyps.any fun d => !isConjecture d && containsConjectureProperly d
   conclusionBad || forcing
 
+/-- Source files whose declarations can express the conjecture: every module of
+`lean/PvsNP/` plus the top-level `.lean` files of `lean/`. -/
+def RULES : Array String :=
+  #["TestMain.lean", "GateMain.lean", "GateNoSolution.lean"]
+
+/-- Re-parse each source file of `lean/`, build its import environment, and
+apply the same rule.  Catches a proof that this executable's own imports do
+not reach. -/
+def checkSources (leanDir : System.FilePath := ".") : IO (Array String) := do
+  let sub ← try
+      (← (leanDir / "PvsNP").readDir).map (fun e => "PvsNP/" ++ e.fileName)
+    catch _ => #[]
+  let files := sub.toList ++ RULES.toList
+  let mut bad : Array String := #[]
+  for f in files do
+    let path := leanDir / f
+    unless (← path.pathExists) do continue
+    let input ← IO.FS.readFile path
+    let (imports, _, _) ← Lean.Elab.parseImports input (fileName := path.toString)
+    let env ← Lean.importModules imports {} (loadExts := false)
+    for n in offenders env do
+      bad := bad.push s!"{f}: {n}"
+  return bad
+
 def offenders (env : Environment) : Array Name := Id.run do
   let mut bad : Array Name := #[]
   for (n, _) in env.constants.toList do
