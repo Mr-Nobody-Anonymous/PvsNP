@@ -58,8 +58,8 @@ def leafOKBool : FT → Bool
 theorem leafOK_of_leafOKBool {t : FT} (h : t.leafOKBool = true) : t.LeafOK := by
   induction t with
   | leaf a =>
-    have h' : decide (a ∈ leafVals) = true := h
-    exact of_decide_eq_true h'
+    show a ∈ leafVals
+    exact of_decide_eq_true h
   | nand a b iha ihb =>
     cases ha : a.leafOKBool <;> simp [leafOKBool, ha] at h
     exact ⟨iha ha, ihb h⟩
