@@ -38,7 +38,8 @@ namespace PvsNP
 recycled as a proof of the other. -/
 theorem PneNP_not_iff_PeNP : ¬ (PneNP ↔ PeNP) := by
   intro h
-  have hnp : PneNP := PneNP_iff_not_PeNP.mpr fun hpe => h.mp hpe |>.mp hpe
+  have hnp : PneNP :=
+    PneNP_iff_not_PeNP.mpr fun hpe => (PneNP_iff_not_PeNP.mp (h.mp hpe)) hpe
   exact (PneNP_iff_not_PeNP.mp hnp) (h.mp hnp)
 
 /-- At most one of the two worlds is the real one. -/
@@ -66,7 +67,7 @@ theorem mem_removeAll {a b : Nat} {l : List Nat} (hb : b ∈ l) (hne : b ≠ a) 
     · have he : removeAll a (c :: t) = removeAll a t := by simp [removeAll, hca]
       rw [he]
       cases hb with
-      | head => exact absurd hca.symm hne
+      | head => simp_all
       | tail _ hbt => exact ih hbt
     · have he : removeAll a (c :: t) = c :: removeAll a t := by simp [removeAll, hca]
       rw [he]
@@ -110,10 +111,6 @@ theorem length_removeAll_lt {a : Nat} {l : List Nat} (h : a ∈ l) :
         have := ih hbt
         omega
 
-/-- Transitivity, spelled out (avoids relying on the `Order` hierarchy). -/
-theorem lt_of_lt_of_le {a b c : Nat} (h₁ : a < b) (h₂ : b ≤ c) : a < c :=
-  Nat.lt_of_lt_of_le h₁ h₂
-
 /-- **Pigeonhole, list form.**  If every `y < N` occurs in `l`, then `l` has
 at least `N` entries. -/
 theorem le_length_of_forall_mem : ∀ (N : Nat) (l : List Nat),
@@ -126,17 +123,19 @@ theorem le_length_of_forall_mem : ∀ (N : Nat) (l : List Nat),
       exact mem_removeAll (h y (Nat.lt_succ_of_lt hy)) (Nat.ne_of_lt hy)
     have ih := le_length_of_forall_mem N (removeAll N l) h'
     have hlt := length_removeAll_lt hN
-    exact lt_of_lt_of_le ih hlt.le
+    omega
 
 /-- **Shannon counting principle.**  Fewer than `N` candidates cannot cover
 all of `0, …, N - 1`: some value is missed. -/
 theorem exists_not_mem {N : Nat} {l : List Nat} (h : l.length < N) :
     ∃ y, y < N ∧ y ∉ l := by
-  by_contra hc
+  apply Classical.byContradiction
+  intro hc
   have hall : ∀ y, y < N → y ∈ l := by
     intro y hy
-    by_contra hmem
-    exact hc ⟨y, hy, hmem⟩
+    by_cases hmem : y ∈ l
+    · exact hmem
+    · exact absurd ⟨y, hy, hmem⟩ hc
   have := le_length_of_forall_mem N l hall
   omega
 
