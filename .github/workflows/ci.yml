@@ -39,10 +39,10 @@ jobs:
           keep = []
           for i, l in enumerate(raw):
               if 'error' in l.lower() or '✖' in l:
-                  keep += raw[i:i+4]
+                  keep += raw[i:i+10]
           if not keep:
               keep = raw[-60:]
-          msg = '\n'.join(keep[:150])[:12000]
+          msg = '\n'.join(keep[:250])[:20000]
           esc = msg.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
           print(f"::error title=Lean build errors::{esc}")
           PY
