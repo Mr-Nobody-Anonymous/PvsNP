@@ -62,7 +62,11 @@ jobs:
                   keep += raw[i:i+10]
           if not keep:
               keep = raw[-120:]
-          msg = '\n'.join(keep[:250])[:20000]
+          tail = ''
+          if os.path.exists('/tmp/gate.log'):
+              tail = '\n=== gate.log (tail) ===\n' + '\n'.join(
+                  open('/tmp/gate.log', errors='replace').read().splitlines()[-40:])
+          msg = ('\n'.join(keep[:220]) + tail)[:20000]
           esc = msg.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
           print(f"::error title=Lean build errors::{esc}")
           PY
