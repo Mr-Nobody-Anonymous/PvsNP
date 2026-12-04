@@ -84,6 +84,45 @@ def isDecisive (ty : Expr) : Bool :=
       let h := hyps[0]!
       isConjecture h || isNegationOfConjecture h)
 
+
+/-! ## Anti-vacuity: the definitions themselves must stay honest
+
+The most common way a "machine-checked P = NP" repo collapses under audit is
+not a bad proof — it is a gutted *statement*: `def P_equals_NP : Prop := True`,
+or `P_equals_NP` declared as an opaque axiom so the theorem "proves" an
+assumption.  (Both happened in arXiv:2606.03194's repository; see
+`docs/p-vs-np-solution-landscape.md`.)  So the gate also checks the *shape of
+the definitions*:
+
+* `PneNP` and `PeNP` must be real definitions (not axioms/opaque), and their
+  bodies must mention the cost model `InP`/`InNP`;
+* `InP` and `InNP` must be real definitions mentioning `Sized.size`.
+
+Replacing any of them by `True`/`False` fails the build even though every
+statement still type-checks. -/
+
+/-- A constant is a real definition whose body uses all of `required`. -/
+def definitionIntact (env : Environment) (n : Name) (required : List Name) : Bool :=
+  match env.find? n with
+  | some (.defnInfo v) =>
+    required.all fun r => v.value.getUsedConstants.contains r
+  | _ => false
+
+/-- The integrity obligations. -/
+def integrityObligations : List (Name × List Name) :=
+  [ (`PvsNP.PneNP, [`PvsNP.InP, `PvsNP.InNP]),
+    (`PvsNP.PeNP,  [`PvsNP.InP, `PvsNP.InNP]),
+    (`PvsNP.InP,   [`PvsNP.Sized.size]),
+    (`PvsNP.InNP,  [`PvsNP.Sized.size]) ]
+
+/-- Names whose definitions have been gutted. -/
+def brokenDefinitions (env : Environment) : Array Name := Id.run do
+  let mut bad : Array Name := #[]
+  for (n, required) in integrityObligations do
+    if !definitionIntact env n required then
+      bad := bad.push n
+  return bad
+
 /-- Every declaration in `env` that decides the conjecture. -/
 def offenders (env : Environment) : Array Name := Id.run do
   let mut bad : Array Name := #[]
@@ -116,7 +155,13 @@ run_cmd do
     logInfo m!"  • {n} : {ty}"
   -- (2) Fail the build if any of them decides the conjecture.
   let bad := offenders env
+  -- (3) Fail the build if the statements themselves were gutted.
+  let broken := brokenDefinitions env
+  if !broken.isEmpty then
+    throwError "gateNoSolution: FAIL — gutted definition(s) (statement no longer \
+expresses the problem): {broken}"
   if bad.isEmpty then
-    logInfo "gateNoSolution: PASS — no declaration decides PneNP or PeNP."
+    logInfo "gateNoSolution: PASS — no declaration decides PneNP or PeNP; \
+definitions intact (PneNP/PeNP use InP/InNP)."
   else
     throwError "gateNoSolution: FAIL — decl(s) decide the conjecture: {bad}"
