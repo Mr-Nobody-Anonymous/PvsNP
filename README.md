@@ -4,7 +4,9 @@
 
 ## Repository layout
 
-- `docs/` : Surveys, 17 mini-problem analyses, roadmaps, and research logs (`p-vs-np-*.md`).
+- `docs/` : Surveys, 17 mini-problem analyses, roadmaps, research logs (`p-vs-np-*.md`), and
+  [`p-vs-np-solution-landscape.md`](docs/p-vs-np-solution-landscape.md) — every public
+  solution claim audited (4 Dec 2026), with the failure mode of each.
 - `experiments/` : Self-contained Python 3 (standard library) scripts for NAND formula search, K^t chain-rule tests, threshold-SAT pruning, and toy range-avoidance checks.
 - `lean/` : Lean 4.36.0 (`lake`) formalization (`PvsNP`), test executable (`TestMain.lean`),
   and the build-time **no-solution gate** (`GateNoSolution.lean`, `GateMain.lean`).
@@ -28,6 +30,25 @@ the conjecture — `SAT_separates → PneNP`, `PneNP ↔ ¬ PeNP`, `PneNP ∨ ¬
 allowed, and are exactly what the repository contains. If a real proof is ever added,
 `lake build` fails until the gate is deleted, which is the honest way to make a claim
 falsifiable.
+
+### Every public claim, audited
+
+[`docs/p-vs-np-solution-landscape.md`](docs/p-vs-np-solution-landscape.md) audits ten public
+claims, including the AI-lab repositories. Summary: **none solves P vs NP.**
+
+| Claim | Verdict |
+|---|---|
+| Anthropic `eth/` (2^o(n) 3-SAT) | refutes ETH, **not** P vs NP |
+| Anthropic `vp-vnp/` | VP ≠ VNP, **not** P vs NP |
+| lean-dojo `LeanMillenniumPrizeProblems` | the honest target statement; **open** |
+| wbnns `monteverde` | statement-level bridge; **decides nothing** |
+| `TiruArt/Pedigree-Polytopes-Lean4` (arXiv:2606.03194) | **vacuous**: proved `True`, then proved an `axiom`; `Aₙ := Unit`; no `P_class` exists |
+| `AnderCMD/p-neq-np-formal-proof` | proves `n^k < 2^n`; never states the problem |
+| `pequalnp.com` (387★) | honest: 106k checked micro-lemmas, P=NP program **0 checked / 3 refuted**, "still unsolved" |
+
+Three defences were added here as a result: `PvsNP.Missing` (the exact last mile), an
+**anti-vacuity gate** (`PneNP`/`PeNP` must really use `InP`/`InNP`, so a `:= True` gutting
+fails the build), and the decisive-proof gate.
 
 ### What, exactly, is missing?
 

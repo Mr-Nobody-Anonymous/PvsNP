@@ -55,6 +55,14 @@ Built and tested with **Lean 4.36.0**, zero `sorry`, on 29 November 2026.
 * `PneNP_iff_not_PeNP`, `PneNP_or_not`, `SAT_separates_implies_PneNP` —
   the statement-level scaffolding around the conjecture.
 
+## Anti-vacuity check
+
+The failure mode of most published "machine-checked P = NP" repositories is a gutted
+statement, so the gate checks the definitions too: `PneNP`/`PeNP` must be real `def`s whose
+bodies mention `InP`/`InNP`, and `InP`/`InNP` must mention `Sized.size`. Replacing any of them
+by `True` fails `lake env lean GateNoSolution.lean` even though every statement would still
+type-check. See `../docs/p-vs-np-solution-landscape.md`.
+
 ## What is missing (formally)
 
 `PvsNP/Missing.lean` names the single unproved proposition:
