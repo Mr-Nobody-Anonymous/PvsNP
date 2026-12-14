@@ -168,13 +168,6 @@ theorem InP_costModel_not_contained (enum : Nat → Machine)
     InP (diagonal enum) ∧ ¬ InP_m (diagonal enum) :=
   ⟨diagonal_inP_costModel enum, diagonal_not_inP_m enum henum⟩
 
-/-! ## `P ⊆ NP`, honestly
-
-With both classes over machines, the containment is what it should be: a
-deterministic decider is a verifier that ignores its certificate.  The proof is
-not a formality — it is the statement that the model now behaves like a
-complexity model rather than like classical logic. -/
-
 /-- `PneNP_m` and `PeNP_m` are exclusive — as they must be, for any statement
 worth proving. -/
 theorem PneNP_m_iff_not_PeNP_m : PneNP_m ↔ ¬ PeNP_m := by
@@ -204,7 +197,7 @@ development carries a machine-checked certificate that its own fix works. -/
 
 /-- **The model is faithful for a numbering `enum`**: some language is lost by the
 machine model.  This is the predicate a gate should require of the model. -/
-def ModelFaithful (enum : Nat → Machine) : Prop :=
+def ModelFaithful (_enum : Nat → Machine) : Prop :=
   ∃ L : Nat → Prop, InP L ∧ ¬ InP_m L
 
 /-- **Proved, for every Gödel coding of machines.**  The fix is certified, not
@@ -217,8 +210,8 @@ theorem model_is_faithful (enum : Nat → Machine)
 /-- The statement to prove, in its honest machine form. -/
 def LastMile_m : Prop := ¬ InP_m (fun n => n = 0)
 
-#print axioms InP_m_implies_InP
 #print axioms InP_costModel_not_contained
+#print axioms PneNP_m_is_a_real_question
 #print axioms model_is_faithful
 
 end Machines
