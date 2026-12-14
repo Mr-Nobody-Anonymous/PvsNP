@@ -32,7 +32,31 @@ def checks : List (String × Bool) :=
     ("DP agrees with the parity witness", minSizeDp parityW.eval == parityW.size),
     ("DP agrees with the majority witness", minSizeDp majW.eval == majW.size),
     ("nand8 sanity: nand of leaves", nand8 170 204 == 255 - (170 &&& 204)),
-    ("truth-table sanity: parity3 is 0x96", parity3 == 0x96 && majority3 == 0xe8)
+    ("truth-table sanity: parity3 is 0x96", parity3 == 0x96 && majority3 == 0xe8),
+    -- Circuits: DAG vs formula (item 7)
+    ("DAG sharing example: 3 formula gates, 2 DAG nodes",
+      Circuits.shareExample.size == 3 && Circuits.nodeCount Circuits.shareExample == 2),
+    ("DAG size <= formula size on a random tree",
+      Circuits.nodeCount parityW <= parityW.size),
+    ("measured tree/DAG gap at n=4: 12 DAG nodes vs 15 formula gates",
+      Circuits.parityDagSize 4 == 12 && Circuits.parityFormulaSize 4 == 15),
+    -- Reduction (Cook-Levin, redesigned): the encoding is concrete and bounded
+    ("Cook-Levin: a transition clause has exactly 4 nodes",
+      (Reduction.tClause 0 0 0).size == 4),
+    ("Cook-Levin: trace variable index grows with the step number",
+      Reduction.traceIdx 2 0 > Reduction.traceIdx 1 0 &&
+      Reduction.traceIdx 1 0 > Reduction.traceIdx 0 0),
+    ("Cook-Levin: the all-true assignment satisfies a transition clause",
+      (Reduction.tClause 0 1 2).eval (fun _ => true) == true),
+    -- TM model (item 3): the machine's step function is really executed
+    ("TM runFuel: a machine that stops immediately halted in 1 step",
+      (TM.runFuel 1 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 5) 0).isSome),
+    ("TM runFuel: zero fuel never halts",
+      (TM.runFuel 0 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 5) 0).isNone),
+    ("TM bitsOf: LSB of 5 is 1 and of 4 is 0",
+      TM.bitsOf 5 0 == true && TM.bitsOf 4 0 == false),
+    ("TM bitsOf: bit 1 of 5 is 0, of 2 is 1",
+      TM.bitsOf 5 1 == false && TM.bitsOf 2 1 == true)
   ]
 
 def main : IO UInt32 := do

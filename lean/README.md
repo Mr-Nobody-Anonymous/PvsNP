@@ -21,6 +21,10 @@ Built and tested with **Lean 4.36.0**, zero `sorry`, on 29 November 2026.
 | `PvsNP/Statements.lean` | Formal shapes of all 17 mini-problems (`F12_BGS`, `F13_Algebrization`, `F14_Williams`, `F17_ChainRule` updated) | ✅ statements compiled |
 | `PvsNP/WireCluster.lean` | `CostTriple`, template no-go theorems, `WireClusterFrac`, open `WireCluster` / `GapFamily` defs | ✅ proved (no-go + `WireClusterFrac`) |
 | `PvsNP/FormulaShare.lean` | Pure `Init` DAG-sharing & inclusion-exclusion proof for `FT`, instantiating `WireClusterFrac` | ✅ proved |
+| `PvsNP/Missing.lean` | **the exact last mile**: `LastMile := ¬ InP SAT`, `lastMile_implies_PneNP` (with `SAT_in_NP`, the missing theorem *is* the conjecture), `PeNP_implies_SAT_inP`, `sat_dichotomy` | ✅ proved (the unproved `LastMile` is a `def`, not an axiom) |
+| `PvsNP/Verdict.lean` | formal answer "did this solve P vs NP?": `PneNP_not_iff_PeNP`, `not_both_PneNP_and_PeNP`, general Shannon counting (`exists_not_mem`) and the re-derived 4-variable instance `shannon_requires_4_gates` | ✅ proved |
+| `GateNoSolution.lean` | elaboration-time gate: fails the build if any declaration *decides* `PneNP`/`PeNP`; prints the census of statements that mention them | ✅ PASS (0 offenders) |
+| `GateMain.lean` | `lake exe gate`: same rule, re-run over the library **and** over every re-parsed source file of `lean/` | ✅ PASS (0 offenders) |
 | `TestMain.lean` | 15 runtime assertions cross-validating `experiments.py` | ✅ 15/15 PASS |
 
 ## Machine-checked results
@@ -51,14 +55,78 @@ Built and tested with **Lean 4.36.0**, zero `sorry`, on 29 November 2026.
 * `PneNP_iff_not_PeNP`, `PneNP_or_not`, `SAT_separates_implies_PneNP` —
   the statement-level scaffolding around the conjecture.
 
+## Anti-vacuity check
+
+The failure mode of most published "machine-checked P = NP" repositories is a gutted
+statement, so the gate checks the definitions too: `PneNP`/`PeNP` must be real `def`s whose
+bodies mention `InP`/`InNP`, and `InP`/`InNP` must mention `Sized.size`. Replacing any of them
+by `True` fails `lake env lean GateNoSolution.lean` even though every statement would still
+type-check. See `../docs/p-vs-np-solution-landscape.md`.
+
+## What is missing (formally)
+
+`PvsNP/Missing.lean` names the single unproved proposition:
+
+```lean
+def LastMile : Prop := ¬ InP SAT
+
+theorem lastMile_implies_PneNP (h : LastMile) : PneNP :=
+  ⟨SAT, SAT_in_NP, h⟩
+```
+
+`SAT_in_NP` is a theorem in this repository, so `LastMile` **is** `PneNP`
+verbatim.  Nothing here proves `LastMile`, and no one else has either.
+
+Two gaps keep the reduction one-directional (documented in the module):
+Cook–Levin (**SAT is NP-complete**) is not formalized, so we cannot say that
+*every* route to `PneNP` must separate SAT; and `InP`/`InNP` use the
+poly-bounded cost model rather than an explicit Turing machine.  Beyond the
+formalization, the mathematics that is missing is a superpolynomial lower
+bound for an explicit function against unrestricted circuits, by a technique
+that is simultaneously non-relativizing, non-naturalizing and
+non-algebrizing — none exists.
+
+## The no-solution gate
+
+The honest answer to "did this solve P vs NP?" is part of the build, not a remark:
+
+* **Rule** (`PvsNP.Gate.isDecisive`).  A declaration *decides* the conjecture iff its
+  statement is a closed proof of `PneNP` or `PeNP`, or a closed proof of the negation
+  (`False` from a single hypothesis that is the conjecture or its negation).
+* **Allowed** (and present): `SAT_separates_implies_PneNP : SAT_separates → PneNP`,
+  `PneNP_iff_not_PeNP`, `PneNP_or_not`, `¬ (PneNP ∧ PeNP)`, the `F17_KK` conjunction —
+  statements *about* the conjecture that decide nothing.
+* **Two layers.**  `lake env lean GateNoSolution.lean` scans the whole library
+  environment; `lake exe gate` additionally re-parses each file of `lean/` and applies
+  the rule in its import environment.  Both fail CI on an offender.
+* **Known limit.**  A bare `theorem bad : False` that never mentions `PneNP`/`PeNP` is
+  invisible to any type-based gate (in Lean, a closed proof of `False` would poison
+  every later proof); only the kernel's own soundness guards that case.
+
+CI output on the current tree:
+
+```
+conjecture census: 3 declaration(s) mention PneNP/PeNP
+  • PvsNP.SAT_separates_implies_PneNP : PvsNP.SAT_separates -> PvsNP.PneNP
+  • PvsNP.PneNP_or_not : Or PvsNP.PneNP (Not PvsNP.PneNP)
+  • PvsNP.PneNP_iff_not_PeNP : Iff PvsNP.PneNP (Not PvsNP.PeNP)
+gateNoSolution: PASS — no declaration decides PneNP or PeNP.
+gate[library]: PASS — 0 offending declaration(s)
+gate[sources]: PASS — 0 offending declaration(s)
+```
+
 ## How to build and test
 
 ```bash
-lake build      # checks every proof, incl. native_decide computations
-lake exe test   # runs the 15 runtime assertions
+lake build                        # checks every proof, incl. native_decide computations
+lake env lean GateNoSolution.lean # no-solution gate (census in the output)
+lake exe gate                     # no-solution gate, library + every source file
+lake exe test                     # runs the 15 runtime assertions
 ```
 
-Last CI run on Lean 4.36.0 (`lake build` + `lake exe test`): `Build completed successfully (36 jobs)` and `ALL TESTS PASSED` (15/15).
+or all of it at once: `./gate.sh`.
+
+Last CI run on Lean 4.36.0 (`lake build` + gates + `lake exe test`): `Build completed successfully (43 jobs)`, `gateNoSolution: PASS`, `gate: PASS`, and `ALL TESTS PASSED` (15/15).
 
 ## Trust notes (axiom audit via `#print axioms`)
 
@@ -81,3 +149,22 @@ Last CI run on Lean 4.36.0 (`lake build` + `lake exe test`): `Build completed su
    polynomial overhead; encoding that translation is out of scope here.
 4. The conjecture `PneNP` is stated, never proved: as of today nobody has proved
    it; see the survey for the proven barriers that explain why.
+
+## The cost model is vacuous — machine-checked
+
+`Classes.lean` defines `InP` as "there is a decider `α → Bool` and a polynomial
+cost bound".  It never asks the decider to be *computable*, so the definition is
+satisfied by any predicate: `PvsNP.Regression.everything_inP` proves `InP L` for
+**every** `L`, and `PeNP_of_costModel` derives `PeNP`.
+
+What is now in the development:
+
+| Module | Content |
+|---|---|
+| `PvsNP/Regression.lean` | `everything_inP`, `PeNP_of_costModel`, `PeNP_true_PneNP_false` |
+| `PvsNP/TM.lean` | explicit one-way machine, `runFuel` step function, `PolyTime`, `InP_TM`; `not_decides_diagonal` (no machine decides the diagonal of a complete enumeration); `costModel_is_strictly_wider` |
+| `PvsNP/Circuits.lean` | DAG node counting (`nodeSet`/`nodeCount`), `nodeCount_le_size`, `sharing_gain` (a shared gate saves one node) |
+| `PvsNP/Bridge.lean` | the canonical Clay statement's *shape*, with `toCanonical : PeNP → Canonical` and `ofCanonical_refutes : Canonical → ¬ PneNP` |
+
+The gate prints this on every build and refuses to claim more than "intact in
+shape".  Any future proof of `PneNP` must be posed over `TM.InP_TM`, not `InP`.

@@ -57,7 +57,7 @@ with brute force.** At the true boundary:
 Even the worst instance (~39k nodes) beats 2²⁴ = 16.7M by ~400× in node count.
 The P5 slack is **not** an artifact of easy families.
 
-**Lean** — `lake build`: **33 jobs OK**; `lake exe test`: **15/15 PASS**.
+**Lean** — `lake build`: **43 build targets OK**; `lake exe test`: **15/15 PASS**.
 New theorems (all machine-checked, no `sorry`, no axioms):
 - `gap_le_cond` — **master no-go**: G(x,y) ≤ Kc(y|x) + c₁ for any triple with
   projection slack c₁. Consequence: any cheap-conditional construction

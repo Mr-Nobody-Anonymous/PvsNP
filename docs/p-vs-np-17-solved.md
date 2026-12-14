@@ -297,7 +297,7 @@ efficiently generable) is exactly what P3/P4 of the roadmap promise. **Lean:**
 
 **Lean totals:** 6 fully proved modules (F1–F3, F5-instance, F10-instances, cross-links),
 11 statement-level formalizations, **0 `sorry`**. Build: `Build completed successfully
-(30 jobs)`; tests: 15/15 PASS.
+(43 build targets; 30 at the time of writing)`; tests: 15/15 PASS.
 
 ## What solving all 17 does — and does not — achieve
 

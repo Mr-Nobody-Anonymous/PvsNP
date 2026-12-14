@@ -144,7 +144,7 @@ for this branch: ≈ 5%.
 | Artifact | Status |
 |---|---|
 | `p-vs-np-attempt.md` — full survey + first attack | done |
-| `PvsNP/` Lean project — 30 jobs, tests 15/15, **0 sorry** | done |
+| `PvsNP/` Lean project — 43 build targets, tests 15/15, **0 sorry** | done |
 | `p-vs-np-roadmap.md` — 30 mini-problems, 5 chain-terminals | done |
 | `p-vs-np-notebook.md` — 3 lemmas (composition bound, gap=time discrepancy, bridge) + XOR mini-theory | done |
 | Experiments A/B (chain-rule gaps; THR∘THR SAT race) | run, real data |

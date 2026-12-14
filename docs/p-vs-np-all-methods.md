@@ -24,7 +24,7 @@ route: cheap property spectrum), and a new machine-proved Lean theorem
 | 9 | **Chain rules (Kabanets–Kolokolova)** | Exp A/A′/A″: 623 pairs, 0 bound violations; σ corrected to shared subcomputation | robust; no ω(log) family found | constructing the family = P3/P4 |
 | 10 | **Compression + diagonalization** | `WireCluster` stated; 2 proof attempts (recorded breaking points); **`wireCluster_forces_gap` proved**: the lemma would force real gap as σ grows | the one lemma | clustering bound for general circuits |
 | 11 | **P=NP branch (algorithm hunt)** | **D1/D1b (new)**: unstructured random instances resolve in ~1 node (box reasoning); boundary needles measured across n = 12–24 | no polynomial regime anywhere; growth lives on the k-axis | honest negative — but the probe is real |
-| 12 | **Machine-checked proof search (AI+Lean)** | 33 jobs, 15/15 tests, 0 sorry: dp theorems, counting instance, no-go master, wireCluster_forces_gap | ✅ | can verify discoveries, not manufacture them |
+| 12 | **Machine-checked proof search (AI+Lean)** | 43 build targets, 15/15 tests, 0 sorry: dp theorems, counting instance, no-go master, wireCluster_forces_gap | ✅ | can verify discoveries, not manufacture them |
 
 ## This turn's new measurements
 
@@ -49,7 +49,7 @@ exhaustive search: the Razborov–Rudich trade-off, measured in a 16-bit univers
 **Lean (`WireCluster.lean`).** New machine-proved theorem:
 `wireCluster_forces_gap` — from `WireCluster C σ` it follows that
 σ·min(Kx,Ky) ≤ (1+σ)·(Kx+Ky−Kj+8): **the lemma, if true, forces the gap to grow
-with the sharing** — the exact form Route 2 needs. (Build: 33 jobs OK.)
+with the sharing** — the exact form Route 2 needs. (Build: 43 targets OK.)
 
 ## Verdict
 

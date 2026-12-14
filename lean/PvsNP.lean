@@ -7,3 +7,11 @@ import PvsNP.Mini
 import PvsNP.Statements
 import PvsNP.WireCluster
 import PvsNP.FormulaShare
+import PvsNP.Verdict
+import PvsNP.Missing
+import PvsNP.Regression
+import PvsNP.Circuits
+import PvsNP.TM
+import PvsNP.Bridge
+import PvsNP.Reduction
+import PvsNP.Obstacles
