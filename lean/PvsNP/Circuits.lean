@@ -50,7 +50,8 @@ theorem length_union_le (l m : List FT) : (union l m).length ≤ l.length + m.le
   | cons a t ih =>
     have h1 : (ins a (union t m)).length ≤ (union t m).length + 1 :=
       length_ins_le a (union t m)
-    simp only [union, List.foldr_cons, List.length_cons]
+    rw [show union (a :: t) m = ins a (union t m) from rfl]
+    rw [show (a :: t).length = t.length + 1 from rfl]
     omega
 
 theorem nodup_union (l m : List FT) (hl : l.Nodup) (hm : m.Nodup) :
@@ -95,7 +96,9 @@ theorem nodeCount_le_size (t : FT) : nodeCount t ≤ t.size := by
         (union (nodeSet a) (nodeSet b)).length + 1 :=
       length_ins_le _ _
     have h2 := length_union_le (nodeSet a) (nodeSet b)
-    simp only [nodeCount, nodeSet, FT.size]
+    rw [show nodeCount (FT.nand a b) =
+        (ins (FT.nand a b) (union (nodeSet a) (nodeSet b))).length from rfl]
+    rw [show (FT.nand a b).size = a.size + b.size + 1 from rfl]
     omega
 
 /-- A concrete tree with a repeated gate: the single NAND `x170 ↑ x204` occurs
