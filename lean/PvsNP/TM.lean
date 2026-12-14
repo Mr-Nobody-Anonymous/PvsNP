@@ -1,4 +1,5 @@
 import PvsNP.Classes
+import PvsNP.Regression
 
 /-!
 # PvsNP.TM — an actual machine model, and the counting argument
@@ -104,7 +105,10 @@ theorem diagonal_not_inP_TM (enum : Nat → Machine)
     ¬ InP_TM (fun m => ¬ accepts (enum m) m) := by
   rintro ⟨tm, hdec, _⟩
   obtain ⟨n, rfl⟩ := henum tm
-  exact not_all_languages_decided enum _ hdec
+  have h := not_all_languages_decided enum
+  rcases h with ⟨L, hL⟩
+  have hLn : ∀ m : Nat, ¬ decides (enum m) (fun m => ¬ accepts (enum m) m) := hL
+  exact hLn n hdec
 
 /-- **The cost model is strictly wider than the machine model.**  Every
 language is `InP` (`PvsNP.everything_inP`), while for any complete enumeration
