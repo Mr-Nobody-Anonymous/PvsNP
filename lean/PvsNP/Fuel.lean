@@ -3,37 +3,26 @@ import PvsNP.TM
 /-!
 # PvsNP.Fuel — the elementary semantics that `P ⊆ NP` needs
 
-Four structural facts about `TM.runFuel`, all by induction on the fuel:
+Induction on the fuel, using only `cases` + `simp only` (never `rw` under a `match`
+scrutinee — Lean 4.36 will not fire there).
 
-1. `runFuel_step` — the one-step unfolding, as an equation (so it can be rewritten,
-   which `rfl` cannot do under binders).
-2. `runFuel_succ` — extending a halting run by one step keeps its final tape;
-   after `next` returns `none` nothing ever changes.
-3. `runFuel_mono` — hence a halting run stays halting, with the *same* final tape,
-   under any larger fuel.
-4. `runFuel_unique` — a machine has at most one halting tape: two halting runs at
+1. `runFuel_succ` — extending a halting run by one step keeps its final tape; after
+   `next` returns `none` nothing ever changes.
+2. `runFuel_mono` — hence a halting run stays halting, with the *same* tape, under
+   any larger fuel.
+3. `runFuel_unique` — a machine has at most one halting tape: two halting runs at
    different fuels end at the same tape.  This is what lets `PolyTime`'s bound and
    `accepts`' existential run be compared.
-5. `runFuel_agree` — **the simulation lemma.**  The head starts at cell `p` and moves
+4. `runFuel_agree` — **the simulation lemma.**  The head starts at cell `p` and moves
    one cell per step, so a run of length `j` reads only cells `< p + j`.  Tapes that
-   agree below `p + j` therefore produce identical runs.
+   agree below `p + j` produce identical runs.
 
-(5) is the content of `P ⊆ NP`: the certificate is placed *beyond* the verifier's
+(4) is the content of `P ⊆ NP`: the certificate is placed *beyond* the verifier's
 time bound, so the verifier's run never reaches it.
 -/
 
 namespace PvsNP
 namespace TM
-
-/-! ## Unfolding -/
-
-/-- The one-step unfolding of `runFuel`, as a rewrite rule. -/
-theorem runFuel_step (j : Nat) (tm : Machine) (s p : Nat) (tape : Nat → Bool) :
-    runFuel (j + 1) tm s tape p =
-      (match tm.next s (tape p) with
-       | none => some tape
-       | some (s', b) => runFuel j tm s' (fun i => if i = p then b else tape i) (p + 1)) :=
-  rfl
 
 /-! ## Halting is absorbing -/
 
@@ -41,16 +30,15 @@ theorem runFuel_step (j : Nat) (tm : Machine) (s p : Nat) (tape : Nat → Bool) 
 theorem runFuel_succ : ∀ (m : Nat) (tm : Machine) (s : Nat) (tape : Nat → Bool)
     (p : Nat) (t' : Nat → Bool), runFuel m tm s tape p = some t' →
     runFuel (m + 1) tm s tape p = some t'
-  | 0, _, _, _, _, _, h => by simp at h
+  | 0, _, _, _, _, _, h => by simp only [runFuel] at h
   | m + 1, tm, s, tape, p, t', h => by
-      rw [runFuel_step] at h ⊢
       cases hstep : tm.next s (tape p) with
       | none =>
-          rw [hstep] at h ⊢
+          simp only [runFuel, hstep] at h ⊢
           exact h
       | some sb =>
           obtain ⟨s', b⟩ := sb
-          rw [hstep] at h ⊢
+          simp only [runFuel, hstep] at h ⊢
           exact runFuel_succ m tm s' (fun i => if i = p then b else tape i) (p + 1) t' h
 
 /-- **Halting is absorbing**: a halting run stays halting, with the same final tape,
@@ -81,20 +69,20 @@ theorem runFuel_unique {a b : Nat} {tm : Machine} {s p : Nat} {tape : Nat → Bo
 /-! ## Short runs read few cells -/
 
 /-- **The simulation lemma.**  A run of length `j` starting at cell `p` reads only
-cells `< p + j`; two tapes that agree there give the same run. -/
+cells `< p + j`; tapes that agree there give the same run. -/
 theorem runFuel_agree : ∀ (j : Nat) (tm : Machine) (s p : Nat)
     (tape tape' : Nat → Bool), (∀ i : Nat, i < p + j → tape i = tape' i) →
     runFuel j tm s tape p = runFuel j tm s tape' p
   | 0, _, _, _, _, _, _ => rfl
   | j + 1, tm, s, p, tape, tape', hagree => by
       have hp : tape p = tape' p := hagree p (by omega)
-      rw [runFuel_step, runFuel_step]
-      simp only [hp]
+      simp only [runFuel]
+      simp only [← hp]
       cases hstep : tm.next s (tape p) with
-      | none => rfl
+      | none => simp only [hstep]
       | some sb =>
           obtain ⟨s', b⟩ := sb
-          rw [hstep]
+          simp only [hstep]
           exact runFuel_agree j tm s' (p + 1)
             (fun i => if i = p then b else tape i)
             (fun i => if i = p then b else tape' i)
