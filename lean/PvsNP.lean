@@ -11,3 +11,4 @@ import PvsNP.Verdict
 import PvsNP.Missing
 import PvsNP.Regression
 import PvsNP.Circuits
+import PvsNP.TM
