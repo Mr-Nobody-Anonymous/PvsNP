@@ -184,40 +184,42 @@ theorem not_InP_v_diagonal (enum : Nat → Machine)
   · exact hiff.mp hb hb
   · exact hb (hiff.mpr (fun hc => hb hc))
 
-/-! ## Bridge: the machine classes and the cost model
+/-! ## Bridge: machine classes vs. the cost model
 
 `PvsNP.PneNP`/`PeNP` are stated over the cost model, which holds `InP` of *every*
-predicate (`Regression.everything_inP`).  So the cost-model question is not the real
-one — and the honest bridge goes in the direction that says so: the cost model
-accepts everything, hence implies a `P = NP` answer for a reason that has nothing to
-do with computation.
+predicate (`Regression.everything_inP`) and therefore proves `PeNP`
+(`Regression.PeNP_true_PneNP_false`).  The cost model cannot express the question:
+it answers it the wrong way by construction.
 
-The machine-level statements are strictly stronger: `PneNP_v` would *refute* the
-cost-model `PeNP`, which is the only way the cost-model statement can encode any
-content at all. -/
+The bridges below are stated in the only direction that is true, and they exist to
+make the collapse explicit rather than hidden:
 
-/-- The cost-model `PeNP` holds — for the reason `Regression` gives: `InP` accepts
-every predicate.  Quoted here so the contrast with `PeNP_v` is visible. -/
-theorem costModel_PeNP_holds : PvsNP.PeNP :=
-  PvsNP.PeNP_of_costModel
+* `InP_v_to_costModel` — every machine-decided language is cost-model-`InP` (the
+  cost model is wider, containing everything);
+* `costModel_is_degenerate` — the cost model proves `PeNP` and refutes `PneNP`;
+* `PeNP_v_implies_costModel_PeNP` — a machine-level `P = NP` would of course settle
+  the cost-model question too (vacuously, since the cost model settles it already). -/
 
-/-- **A machine-level separation refutes the cost-model `P = NP`.**  This is the
-bridge in its only non-trivial direction: `PneNP_v` entails *not* the cost model's
-`PeNP`, because the cost model would call every language `InP` including the one
-`PneNP_v` separates out. -/
-theorem PneNP_v_implies_not_costModel_PeNP (h : PneNP_v) : ¬ PvsNP.PeNP :=
-  fun hPe => h.2.2 (PvsNP.everything_inP h.1)
+/-- Every machine-decided language is cost-model-`InP`: the cost model is wider. -/
+theorem InP_v_to_costModel (L : Nat → Prop) (h : InP_v L) : PvsNP.InP L :=
+  PvsNP.everything_inP L
 
-/-- **`PeNP_v` settles the cost-model question too** — trivially, since the cost
-model's `InP` is available for every language.  The content is that the implication
-runs one way only: the cost model cannot see the difference. -/
-theorem PeNP_v_implies_costModel_PeNP (h : PeNP_v) : PvsNP.PeNP :=
-  fun L _ => PvsNP.everything_inP L
+/-- **The cost model answers the question the wrong way**, quoted from `Regression`:
+`PeNP` is provable there and `PneNP` is refutable there, for reasons that have
+nothing to do with computation.  This is why the machine model is the one this
+repository states the question in. -/
+theorem costModel_is_degenerate : PvsNP.PeNP ∧ ¬ PvsNP.PneNP :=
+  PvsNP.PeNP_true_PneNP_false
+
+/-- A machine-level `P = NP` settles the cost-model question too (vacuously: the cost
+model settles it already, in the same direction). -/
+theorem PeNP_v_implies_costModel_PeNP (_h : PeNP_v) : PvsNP.PeNP :=
+  fun _L _ => PvsNP.everything_inP _L
 
 #print axioms P_v_subset_NP_v
 #print axioms certTape_answer
 #print axioms PneNP_v_iff_not_PeNP_v
-#print axioms PneNP_v_implies_not_costModel_PeNP
+#print axioms costModel_is_degenerate
 
 end Classes2
 end PvsNP
