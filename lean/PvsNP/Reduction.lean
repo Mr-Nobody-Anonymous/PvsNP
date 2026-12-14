@@ -117,6 +117,19 @@ theorem size_formulaOf_le (l : List BFormula) :
 `12 · (number of transition clauses) + 2` nodes.  With `T` steps and
 `A.states T` indices that is `O(T · states T)` — polynomial as soon as the state
 bound is. -/
+/-- Every member of `transitionClauses A T` is a `tClause`, hence has size 4. -/
+theorem size_mem_transitionClauses (A : Alg) (T : Nat) {p : BFormula}
+    (hp : p ∈ transitionClauses A T) : p.size = 4 := by
+  unfold transitionClauses at hp
+  simp only [List.mem_flatMap, List.mem_range] at hp
+  obtain ⟨j, _, c, _, hp⟩ := hp
+  split at hp
+  · exact absurd hp List.not_mem_nil
+  · rename_i c' r hstep
+    rw [List.mem_singleton] at hp
+    subst hp
+    exact size_tClause j c c'
+
 theorem size_encode_le (A : Alg) (T m : Nat) :
     (encode A T m).size ≤ 12 * (transitionClauses A T).length + 2 := by
   unfold encode
@@ -126,18 +139,11 @@ theorem size_encode_le (A : Alg) (T m : Nat) :
     induction (transitionClauses A T) with
     | nil => rfl
     | cons p ps ih =>
-      have hp : p.size = 4 := by
-        unfold transitionClauses at *
-        simp only [List.mem_flatMap, List.mem_range] at *
-        -- `p` is a `tClause`, hence size 4
-        split at *
-        · exact absurd ‹_ ∈ List.flatMap _ (List.range (A.states T))› List.not_mem_nil
-        · rename_i c' r hstep
-          simp only [List.mem_singleton] at *
-          subst ‹p ∈ [_]›
-          exact size_tClause _ _ _
+      have hp : p.size = 4 := size_mem_transitionClauses A T (List.mem_cons_self ..)
+      have ih' : (ps.map BFormula.size).sum = 4 * ps.length :=
+        ih (fun q hq => size_mem_transitionClauses A T (List.mem_cons_of_mem _ hq))
       simp only [List.map_cons, List.sum_cons, List.length_cons]
-      rw [ih, hp]
+      rw [hp, ih']
       omega
   rw [hsum] at h
   omega
@@ -231,7 +237,6 @@ theorem maxVar_encode_ge (A : Alg) (T m : Nat) (hT : 0 < T) {c c' : Nat}
       max (1000000 + (T - 1) * 1000 + c) (1000000 + ((T - 1) + 1) * 1000 + c') := by
     unfold tClause
     simp only [BFormula.maxVar, traceIdx]
-    omega
   have hle := le_maxVar_formulaOf _ hmem
   rw [hclause] at hle
   omega
