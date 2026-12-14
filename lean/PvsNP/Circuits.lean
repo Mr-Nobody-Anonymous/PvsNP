@@ -37,15 +37,17 @@ theorem length_eraseDups_le {α : Type} [BEq α] [LawfulBEq α] (l : List α) :
   | nil => simp
   | cons a t ih =>
     rw [List.eraseDups_cons]
-    have h1 : (t.filter fun b => !b == a).length ≤ t.length :=
-      List.length_filter_le _ _
+    have h1 : (t.filter (fun b => !b == a)).length ≤ t.length := by
+      rw [List.length_filter_le]
+    have h2 : (t.filter (fun b => !b == a)).eraseDups.length ≤
+        (t.filter (fun b => !b == a)).length := ih
     simp only [List.length_cons]
     omega
 
 /-- A formula has at most as many gates as it has node occurrences. -/
 theorem size_le_length_nodes (t : FT) : t.size ≤ (nodes t).length := by
   induction t with
-  | leaf _ => simp [nodes]
+  | leaf _ => simp [nodes, FT.size]
   | nand a b iha ihb =>
     simp only [nodes, List.length_cons, List.length_append, FT.size]
     omega
@@ -68,8 +70,7 @@ differ — which is why `MinSize` cannot simply be reused. -/
 theorem sharing_gain : nodeCount shareExample < shareExample.size := by
   decide
 
-/-- Sharing never helps less than "one node per distinct gate": for the repeated
-gate above the saving is exactly 1. -/
+/-- The saving is exactly one node for this example. -/
 theorem sharing_gain_value :
     shareExample.size - nodeCount shareExample = 1 := by
   decide
