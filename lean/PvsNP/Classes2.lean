@@ -254,23 +254,27 @@ theorem lsb_accepts (n : Nat) :
         rw [lsb_runFuel_one] at hk
         exact absurd hk (by simp)
     | j + 2 =>
-        rw [Nat.add_comm 2 j, lsb_runFuel_ge_two (bitsOf n) j] at hk
+        rw [Nat.add_comm j 2, lsb_runFuel_ge_two (bitsOf n) j] at hk
         have ht' : t' = lsbUpdate (bitsOf n) := Option.some.inj hk
         rw [ht'] at hcell
         simpa [lsbUpdate] using hcell
   · intro hb
     exact ⟨2, lsbUpdate (bitsOf n), lsb_runFuel_two (bitsOf n), hb⟩
 
-/-- **`lsbMachine` runs in polynomial time**: two steps, so bound `(n + 2) ^ 1`. -/
-theorem lsb_polyTime : TM.PolyTime lsbMachine := by
-  refine ⟨1, fun n => ?_⟩
+/-- **`lsbMachine` halts within `(n + 2) ^ 1` steps on every input**: it needs two
+steps, and `2 ≤ (n + 2) ^ 1` for every `n`. -/
+theorem lsb_halts (n : Nat) : TM.HaltsIn lsbMachine ((n + 2) ^ 1) n := by
   have heq : (n + 2) ^ 1 = 2 + n := by rw [Nat.pow_one, Nat.add_comm]
   rw [heq]
   exact ⟨lsbUpdate (bitsOf n), lsb_runFuel_ge_two (bitsOf n) n⟩
 
+/-- **`lsbMachine` runs in polynomial time**: two steps, so exponent `1`. -/
+theorem lsb_polyTime : TM.PolyTime lsbMachine :=
+  ⟨1, lsb_halts⟩
+
 /-- **`InP_v` is inhabited**, by a real machine deciding a real language. -/
 theorem InP_v_lsb : InP_v (fun n => bitsOf n 0 = true) :=
-  ⟨lsbMachine, 1, lsb_accepts, lsb_polyTime⟩
+  ⟨lsbMachine, 1, lsb_accepts, lsb_halts⟩
 
 /-- Hence so is `InNP_v`: the two classes are not empty, and `P_v ⊆ NP_v` is a
 containment of non-empty classes. -/
