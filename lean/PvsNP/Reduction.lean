@@ -104,7 +104,7 @@ theorem size_formulaOf_le (l : List BFormula) :
     cases ps with
     | nil =>
       simp only [formulaOf, List.length_cons, List.map_cons, List.sum_cons,
-        List.length_nil, List.sum_nil]
+        List.length_nil]
       omega
     | cons q qs =>
       have hsize : (formulaOf (q :: qs)).size ≤
@@ -113,10 +113,6 @@ theorem size_formulaOf_le (l : List BFormula) :
         BFormula.size] at hsize ⊢
       omega
 
-/-- **Cook–Levin size bound.**  The encoding of a `T`-step run has at most
-`12 · (number of transition clauses) + 2` nodes.  With `T` steps and
-`A.states T` indices that is `O(T · states T)` — polynomial as soon as the state
-bound is. -/
 /-- Every member of `transitionClauses A T` is a `tClause`, hence has size 4. -/
 theorem size_mem_transitionClauses (A : Alg) (T : Nat) {p : BFormula}
     (hp : p ∈ transitionClauses A T) : p.size = 4 := by
@@ -130,6 +126,10 @@ theorem size_mem_transitionClauses (A : Alg) (T : Nat) {p : BFormula}
     subst hp
     exact size_tClause j c c'
 
+/-- **Cook–Levin size bound.**  The encoding of a `T`-step run has at most
+`12 · (number of transition clauses) + 2` nodes.  With `T` steps and
+`A.states T` indices that is `O(T · states T)` — polynomial as soon as the state
+bound is. -/
 theorem size_encode_le (A : Alg) (T m : Nat) :
     (encode A T m).size ≤ 12 * (transitionClauses A T).length + 2 := by
   unfold encode
@@ -139,7 +139,8 @@ theorem size_encode_le (A : Alg) (T m : Nat) :
     induction (transitionClauses A T) with
     | nil => rfl
     | cons p ps ih =>
-      have hp : p.size = 4 := size_mem_transitionClauses A T (List.mem_cons_self ..)
+      have hp : p.size = 4 :=
+        size_mem_transitionClauses A T (List.mem_cons_self p ps)
       have ih' : (ps.map BFormula.size).sum = 4 * ps.length :=
         ih (fun q hq => size_mem_transitionClauses A T (List.mem_cons_of_mem _ hq))
       simp only [List.map_cons, List.sum_cons, List.length_cons]
