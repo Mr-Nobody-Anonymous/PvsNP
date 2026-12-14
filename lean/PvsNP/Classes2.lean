@@ -130,15 +130,16 @@ theorem P_v_subset_NP_v {L : Nat → Prop} (h : InP_v L) : InNP_v L := by
     obtain ⟨t'', ht''⟩ := hT n
     have hsame : t'' = t' := TM.runFuel_unique ht'' hj
     subst hsame
-    exact ⟨0, t'', hsim.mpr ⟨t'', ht'', hcell⟩⟩
+    obtain ⟨u, hu, hucell⟩ := hsim.mpr ⟨t'', ht'', hcell⟩
+    exact ⟨0, u, hu, hucell⟩
   · rintro ⟨c, t', ht', hcell⟩
     have hsim' := TM.runFuel_agree_answer ((n + c + 2) ^ k) tm 0 0 ((n + c + 2) ^ k)
       (certTape ((n + c + 2) ^ k) n c) (bitsOf n)
       (TM.powPos (n + c + 2) k (by omega))
       (TM.zeroAddLe _)
       (fun i hi => certTape_below ((n + c + 2) ^ k) n c i hi)
-    obtain ⟨t'', ht'', _⟩ := hsim'.mp ⟨t', ht', hcell⟩
-    exact (hdec n).mp ⟨t'', ht'', hcell⟩
+    obtain ⟨u, hu, hucell⟩ := hsim'.mp ⟨t', ht', hcell⟩
+    exact (hdec n).mp ⟨u, hu, hucell⟩
 
 /-! ## Consistency -/
 
