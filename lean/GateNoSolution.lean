@@ -167,7 +167,10 @@ end PvsNP.Gate
 
 open PvsNP.Gate in
 run_cmd do
-  let env ← getEnv
+  -- Load the library so the checks can see `PvsNP.Machines`.  This file is
+  -- elaborated as a script (not a library target), so its own environment does
+  -- not contain `PvsNP`'s declarations.
+  let env ← Lean.importModules #[{ module := `PvsNP }] {} (loadExts := false)
   -- (1) Census, so it appears in every build log.
   let rows := census env
   logInfo m!"conjecture census: {rows.size} declaration(s) mention PneNP/PeNP"
