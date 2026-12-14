@@ -149,3 +149,22 @@ Last CI run on Lean 4.36.0 (`lake build` + gates + `lake exe test`): `Build comp
    polynomial overhead; encoding that translation is out of scope here.
 4. The conjecture `PneNP` is stated, never proved: as of today nobody has proved
    it; see the survey for the proven barriers that explain why.
+
+## The cost model is vacuous — machine-checked
+
+`Classes.lean` defines `InP` as "there is a decider `α → Bool` and a polynomial
+cost bound".  It never asks the decider to be *computable*, so the definition is
+satisfied by any predicate: `PvsNP.Regression.everything_inP` proves `InP L` for
+**every** `L`, and `PeNP_of_costModel` derives `PeNP`.
+
+What is now in the development:
+
+| Module | Content |
+|---|---|
+| `PvsNP/Regression.lean` | `everything_inP`, `PeNP_of_costModel`, `PeNP_true_PneNP_false` |
+| `PvsNP/TM.lean` | explicit one-way machine, `runFuel` step function, `PolyTime`, `InP_TM`; `not_decides_diagonal` (no machine decides the diagonal of a complete enumeration); `costModel_is_strictly_wider` |
+| `PvsNP/Circuits.lean` | DAG node counting (`nodeSet`/`nodeCount`), `nodeCount_le_size`, `sharing_gain` (a shared gate saves one node) |
+| `PvsNP/Bridge.lean` | the canonical Clay statement's *shape*, with `toCanonical : PeNP → Canonical` and `ofCanonical_refutes : Canonical → ¬ PneNP` |
+
+The gate prints this on every build and refuses to claim more than "intact in
+shape".  Any future proof of `PneNP` must be posed over `TM.InP_TM`, not `InP`.
