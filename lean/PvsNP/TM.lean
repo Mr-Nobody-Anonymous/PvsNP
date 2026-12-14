@@ -111,6 +111,58 @@ theorem halts_of_le {tm : Machine} {k : Nat} {n : Nat} (h : HaltsIn tm k n) :
   intro j
   exact ⟨t', runFuel_mono k tm 0 (bitsOf n) 0 t' ht' j⟩
 
+
+/-- `n < 2 ^ (n + 1)`. -/
+theorem lt_two_pow_succ : ∀ n : Nat, n < 2 ^ (n + 1)
+  | 0 => by decide
+  | n + 1 => by
+      have h2 : 2 ^ (n + 1 + 1) = 2 ^ n * 2 * 2 := by
+        rw [Nat.pow_succ, Nat.pow_succ]
+      have hpos : 0 < 2 ^ n := Nat.two_pow_pos n
+      rw [h2]
+      omega
+
+/-- `bitsOf n` is zero from cell `n + 1` onwards. -/
+theorem bitsOf_eq_false_of_ge (n i : Nat) (hi : n + 1 ≤ i) : bitsOf n i = false := by
+  unfold bitsOf
+  have hlt : n < 2 ^ i := (lt_two_pow_succ n).trans_le (Nat.pow_le_pow_right (by decide) hi)
+  rw [Nat.div_eq_of_lt hlt]
+  rfl
+
+/-- `bitsOf 0` is zero everywhere. -/
+theorem bitsOf_zero (i : Nat) : bitsOf 0 i = false := by
+  unfold bitsOf
+  simp
+
+/-- **Halting is absorbing.**  If the machine halts within `m` steps leaving tape
+`t'`, then it halts with the very same tape within any larger number of steps.
+This is what lets a polynomial-time decider's run and its acceptance run be
+compared. -/
+theorem runFuel_mono : ∀ (m : Nat) (tm : Machine) (s : Nat) (tape : Nat → Bool)
+    (p : Nat) (t' : Nat → Bool), runFuel m tm s tape p = some t' →
+    ∀ j : Nat, runFuel (m + j) tm s tape p = some t'
+  | 0, tm, s, tape, p, t', h => by
+      intro j
+      simp only [runFuel] at h
+  | m + 1, tm, s, tape, p, t', h => by
+      intro j
+      rw [show m + 1 + j = (m + j) + 1 by omega]
+      cases hstep : tm.next s (tape p) with
+      | none =>
+          simp only [runFuel, hstep] at h ⊢
+          exact h
+      | some sb =>
+          obtain ⟨s', b⟩ := sb
+          simp only [runFuel, hstep] at h ⊢
+          exact runFuel_mono m tm s' (fun i => if i = p then b else tape i) (p + 1) t' h j
+
+/-- `HaltsIn` is monotone in the fuel. -/
+theorem haltsIn_mono {tm : Machine} {n k : Nat} (h : HaltsIn tm k n) :
+    ∀ j : Nat, HaltsIn tm (k + j) n := by
+  obtain ⟨t', ht'⟩ := h
+  intro j
+  exact ⟨t', runFuel_mono k tm 0 (bitsOf n) 0 t' ht' j⟩
+
 /-- **The polynomial-time decidable languages of an explicit machine model.**
 Unlike `PvsNP.InP`, this quantifies over finitely describable objects and a real
 step count, so it cannot be satisfied by an arbitrary predicate. -/
