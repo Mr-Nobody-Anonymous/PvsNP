@@ -34,7 +34,7 @@ every run:
 | `lake build` | every proof checked by the kernel, no `sorry` | ✅ 61 targets |
 | `lake env lean GateNoSolution.lean` | no declaration in the development *decides* `PneNP`/`PeNP`; prints the census of every statement that mentions them | ✅ PASS, census = 3 honest implications |
 | `lake exe gate` | re-scans the library **and** re-parses every source file of `lean/` | ✅ PASS, 0 offenders |
-| `lake exe test` | 22 runtime assertions cross-validating `experiments.py`, the DAG model and the TM step function | ✅ 22/22 |
+| `lake exe test` | 21 runtime assertions cross-validating `experiments.py`, the DAG model and the TM step function | ✅ 21/21 |
 | `python experiments/*.py` | all 10 experiments, `MISMATCH`-checked | ✅ |
 
 The gate's rule (`PvsNP.Gate.isDecisive`): a declaration decides the conjecture iff its
