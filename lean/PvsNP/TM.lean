@@ -98,33 +98,47 @@ theorem one_machine_not_universal (tm : Machine) :
   · exact h.mp hb hb
   · exact hb (h.mpr hb)
 
-/-- **Diagonal escape for any enumeration that lists every machine.**  The
-diagonal language is outside `InP_TM`, for every complete enumeration. -/
-theorem diagonal_not_inP_TM (enum : Nat → Machine) :
-    ¬ InP_TM (fun m => ¬ accepts (enum m) m) := by
-  rintro ⟨tm, hdec, _⟩
-  exact diagonal_decides_self enum tm hdec
-
-/-- If a machine `tm` decided the diagonal language, then some member of the
-enumeration would decide it — the diagonal is exactly what `not_all_languages_decided`
-excludes.  The proof is the same diagonal: `hdec` at the index of `tm`. -/
-theorem diagonal_decides_self (enum : Nat → Machine) (tm : Machine) :
-    ¬ decides tm (fun m => ¬ accepts (enum m) m) := by
+/-- **A single machine never decides its own diagonal language.**
+`D m := ¬ accepts tm m` cannot be decided by `tm`, because at `m = 0` the two
+sides are each other's negations. -/
+theorem diagonal_single (tm : Machine) : ¬ decides tm (fun m => ¬ accepts tm m) := by
   intro hdec
   have h := hdec 0
   by_cases hb : accepts tm 0
   · exact h.mp hb hb
   · exact hb (h.mpr hb)
 
+/-- **No machine decides the diagonal of a complete enumeration.**
+If `enum` lists every machine and `tm` decided `m ↦ ¬ accepts (enum m) m`, then
+`tm = enum n` for some `n`, and instantiating the decision at `m = n` gives
+`accepts (enum n) n ↔ ¬ accepts (enum n) n`. -/
+theorem not_decides_diagonal (enum : Nat → Machine)
+    (henum : ∀ tm : Machine, ∃ n : Nat, enum n = tm) :
+    ∀ tm : Machine, ¬ decides tm (fun m => ¬ accepts (enum m) m) := by
+  intro tm hdec
+  obtain ⟨n, rfl⟩ := henum tm
+  have h := hdec n
+  by_cases hb : accepts (enum n) n
+  · exact h.mp hb hb
+  · exact hb (h.mpr hb)
+
+/-- The diagonal language lies outside the polynomial-time machine class. -/
+theorem diagonal_not_inP_TM (enum : Nat → Machine)
+    (henum : ∀ tm : Machine, ∃ n : Nat, enum n = tm) :
+    ¬ InP_TM (fun m => ¬ accepts (enum m) m) := by
+  rintro ⟨tm, hdec, _⟩
+  exact not_decides_diagonal enum henum tm hdec
+
 /-- **The cost model is strictly wider than the machine model.**  Every
-language is `InP` (`PvsNP.everything_inP`), while for any complete enumeration
-the diagonal language is not in `InP_TM`.  Hence any faithful `PneNP` must be
+language is `InP` (`PvsNP.everything_inP`), while the diagonal language is not
+in `InP_TM` for any complete enumeration.  Hence a faithful `PneNP` must be
 posed over machines (or an equivalent effective model), not over `InP` as
 currently written. -/
-theorem costModel_is_strictly_wider (enum : Nat → Machine) :
+theorem costModel_is_strictly_wider (enum : Nat → Machine)
+    (henum : ∀ tm : Machine, ∃ n : Nat, enum n = tm) :
     (∀ L : Nat → Prop, InP L) ∧
       ¬ InP_TM (fun m => ¬ accepts (enum m) m) :=
-  ⟨fun L => everything_inP L, diagonal_not_inP_TM enum⟩
+  ⟨fun L => everything_inP L, diagonal_not_inP_TM enum henum⟩
 
 #print axioms not_all_languages_decided
 #print axioms costModel_is_strictly_wider
