@@ -69,48 +69,7 @@ def decides (tm : Machine) (L : Nat → Prop) : Prop :=
   ∀ n : Nat, (accepts tm n ↔ L n)
 
 
-/-- **Fuel monotonicity.**  If the machine halts within `k` steps, it halts with
-the same final tape within any larger number of steps — once `next` returns
-`none` the state never changes again. -/
-theorem runFuel_mono : ∀ (k : Nat) (tm : Machine) (s : Nat) (tape : Nat → Bool)
-    (p : Nat) (t' : Nat → Bool), runFuel k tm s tape p = some t' →
-    ∀ j : Nat, runFuel (k + j) tm s tape p = some t'
-  | 0, tm, s, tape, p, t', h => by
-      simp only [runFuel] at h
-      -- k = 0 has no halting run
-      exact absurd h (by simp)
-  | k + 1, tm, s, tape, p, t', h => by
-      intro j
-      cases j with
-      | zero => simpa using h
-      | succ j =>
-        match hstep : tm.next s (tape p) with
-        | none =>
-          -- already halted: `runFuel` returns `some tape` for every fuel
-          have h' : runFuel (k + 1) tm s tape p = some tape := by
-            simp only [runFuel, hstep]
-          rw [h'] at h
-          have hte : t' = tape := by simpa using h
-          subst hte
-          simp only [runFuel, hstep]
-        | some (s', b) =>
-          have h' : runFuel (k + 1) tm s tape p =
-              runFuel k tm s' (fun i => if i = p then b else tape i) (p + 1) := by
-            simp only [runFuel, hstep]
-          rw [h'] at h
-          -- recurse on `k + (j + 1) = (k + j) + 1`
-          have hrec := runFuel_mono k tm s' (fun i => if i = p then b else tape i)
-            (p + 1) t' h (j + 1)
-          simpa only [runFuel, hstep, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
-            using hrec
-
-/-- A halting run of any length bounds a halting run within exactly `k` steps. -/
-theorem halts_of_le {tm : Machine} {k : Nat} {n : Nat} (h : HaltsIn tm k n) :
-    ∀ j : Nat, HaltsIn tm (k + j) n := by
-  obtain ⟨t', ht'⟩ := h
-  intro j
-  exact ⟨t', runFuel_mono k tm 0 (bitsOf n) 0 t' ht' j⟩
-
+/-! ## Bits vanish above the number, and halting is absorbing -/
 
 /-- `n < 2 ^ (n + 1)`. -/
 theorem lt_two_pow_succ : ∀ n : Nat, n < 2 ^ (n + 1)
@@ -125,7 +84,7 @@ theorem lt_two_pow_succ : ∀ n : Nat, n < 2 ^ (n + 1)
 /-- `bitsOf n` is zero from cell `n + 1` onwards. -/
 theorem bitsOf_eq_false_of_ge (n i : Nat) (hi : n + 1 ≤ i) : bitsOf n i = false := by
   unfold bitsOf
-  have hlt : n < 2 ^ i := (lt_two_pow_succ n).trans_le (Nat.pow_le_pow_right (by decide) hi)
+  have hlt : n < 2 ^ i := lt_two_pow_succ n |> Nat.le_trans (Nat.pow_le_pow_right (by decide) hi)
   rw [Nat.div_eq_of_lt hlt]
   rfl
 
@@ -135,9 +94,9 @@ theorem bitsOf_zero (i : Nat) : bitsOf 0 i = false := by
   simp
 
 /-- **Halting is absorbing.**  If the machine halts within `m` steps leaving tape
-`t'`, then it halts with the very same tape within any larger number of steps.
-This is what lets a polynomial-time decider's run and its acceptance run be
-compared. -/
+`t'`, it halts with that same tape within any larger number of steps: once `next`
+returns `none`, the state never changes again.  This lets a decider's halting run
+and its accepting run be compared. -/
 theorem runFuel_mono : ∀ (m : Nat) (tm : Machine) (s : Nat) (tape : Nat → Bool)
     (p : Nat) (t' : Nat → Bool), runFuel m tm s tape p = some t' →
     ∀ j : Nat, runFuel (m + j) tm s tape p = some t'
@@ -149,11 +108,17 @@ theorem runFuel_mono : ∀ (m : Nat) (tm : Machine) (s : Nat) (tape : Nat → Bo
       rw [show m + 1 + j = (m + j) + 1 by omega]
       cases hstep : tm.next s (tape p) with
       | none =>
-          simp only [runFuel, hstep] at h ⊢
-          exact h
+          have h' : runFuel (m + 1) tm s tape p = some tape := by simp only [runFuel, hstep]
+          rw [h'] at h
+          have hte : t' = tape := (Option.some.inj h).symm
+          subst hte
+          simp only [runFuel, hstep]
       | some sb =>
           obtain ⟨s', b⟩ := sb
-          simp only [runFuel, hstep] at h ⊢
+          have h' : runFuel (m + 1) tm s tape p =
+              runFuel m tm s' (fun i => if i = p then b else tape i) (p + 1) := by
+            simp only [runFuel, hstep]
+          rw [h'] at h
           exact runFuel_mono m tm s' (fun i => if i = p then b else tape i) (p + 1) t' h j
 
 /-- `HaltsIn` is monotone in the fuel. -/
