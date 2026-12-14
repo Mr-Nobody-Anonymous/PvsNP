@@ -139,7 +139,7 @@ theorem P_v_subset_NP_v {L : Nat → Prop} (h : InP_v L) : InNP_v L := by
       (TM.zeroAddLe _)
       (fun i hi => certTape_below ((n + c + 2) ^ k) n c i hi)
     obtain ⟨u, hu, hucell⟩ := hsim'.mp ⟨t', ht', hcell⟩
-    exact (hdec n).mp ⟨u, hu, hucell⟩
+    exact (hdec n).mp ⟨(n + c + 2) ^ k, u, hu, hucell⟩
 
 /-! ## Consistency -/
 
