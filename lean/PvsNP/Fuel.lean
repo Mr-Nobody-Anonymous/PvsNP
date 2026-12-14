@@ -44,10 +44,11 @@ theorem agreeUpTo_of_step {K p : Nat} {t1 t2 : Nat → Bool} {b : Bool}
     AgreeUpTo K (fun i => if i = p then b else t1 i)
                  (fun i => if i = p then b else t2 i) := by
   intro i hi
+  simp only [AgreeUpTo] at h ⊢
   by_cases hb : i = p
   · subst hb
-    rfl
-  · rw [if_neg hb, if_neg hb]
+    simp only [if_true]
+  · simp only [hb, if_false]
     exact h i hi
 
 /-! ## The simulation lemma -/
@@ -77,11 +78,11 @@ theorem runFuel_agree_answer : ∀ (j : Nat) (tm : Machine) (s p K : Nat)
           · rintro ⟨u, h1, hu⟩
             injection h1 with h1'
             subst h1'
-            exact ⟨tape', rfl, by rw [h 0 h0]; exact hu⟩
+            exact ⟨tape', rfl, by have h0' := h 0 h0; rw [h0']; exact hu⟩
           · rintro ⟨v, h1, hv⟩
             injection h1 with h1'
             subst h1'
-            exact ⟨tape, rfl, by rw [h 0 h0]; exact hv⟩
+            exact ⟨tape, rfl, by have h0' := h 0 h0; rw [← h0']; exact hv⟩
       | some sb =>
           obtain ⟨s', b⟩ := sb
           exact runFuel_agree_answer j tm s' (p + 1) K _ _ h0 (by omega)
