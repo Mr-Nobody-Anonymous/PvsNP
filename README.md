@@ -44,6 +44,29 @@ allowed, and are exactly what the repository contains. If a real proof is ever a
 `lake build` fails until the gate is deleted, which is the honest way to make a claim
 falsifiable.
 
+### The model fix — the mini part that leads to the solution
+
+`docs/p-vs-np-model-fix.md` and `lean/PvsNP/Machines.lean` do the one thing on the
+whole design list that is *known to be necessary*: they restate `P` and `NP` over
+finite machines instead of arbitrary functions.
+
+| Theorem | Content |
+|---|---|
+| `Machines.diagonal_not_inP_m` | for a Gödel coding, the diagonal language is in no machine class |
+| `Machines.InP_costModel_not_contained` | the inclusion `InP_m ⊆ InP` is **strict** |
+| `Machines.model_is_faithful` | certificate that the fix is non-cosmetic |
+| `Machines.PneNP_m_iff_not_PeNP_m` | the machine statement is internally consistent |
+
+`InNP_m` is a real guess-then-verify class (`∃ c, verifier accepts (x,c)`), **not**
+`rfl`-equal to `InP_m`. An earlier draft made that mistake — it was caught by
+trying to *prove* the class theorems rather than by inspection, and the failure is
+documented in `docs/p-vs-np-model-fix.md`. `P ⊆ NP` over machines is genuinely
+open here: it needs a machine-composition lemma, and it is named as
+`P_subset_NP_obligation` rather than faked.
+
+The gate now refuses to build if `Machines.InP_m` or `Machines.model_is_faithful`
+disappears, so the development cannot quietly lose its only faithful statement.
+
 ### The five-stage roadmap, executed
 
 `docs/p-vs-np-roadmap-executed.md` walks the roadmap's five stages and records,
