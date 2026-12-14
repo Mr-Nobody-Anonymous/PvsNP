@@ -121,3 +121,83 @@ The next concrete task is the one this file makes precise: prove
 `P_subset_NP_obligation` by composing the decoding machine with the verifier. That
 is a finite, checkable piece of machine algebra — and unlike the cost model, it
 does not pretend to touch the conjecture.
+
+---
+
+# Second pass: the paired-tape model, `P ⊆ NP` proved
+
+The obligation named at the end of the first pass is now discharged — and the
+definition of `NP` was rebuilt so that the proof has content.
+
+## What changed
+
+`lean/PvsNP/Fuel.lean` and `lean/PvsNP/Classes2.lean` replace `InP_m`/`InNP_m`
+as the primary model. One machine, one tape semantics, two classes:
+
+| Definition | Shape |
+|---|---|
+| `Classes2.InP_v L` | `∃ tm k, (∀ n, accepts tm n ↔ L n) ∧ (∀ n, HaltsIn tm ((n+2)^k) n)` |
+| `Classes2.InNP_v L` | `∃ tm k, ∀ n, L n ↔ ∃ c, HaltsTrueIn tm (certTape ((n+c+2)^k) n c) ((n+c+2)^k)` |
+
+The **certificate tape** is the construction that makes this work:
+
+```lean
+def certTape (B n c : Nat) : Nat → Bool :=
+  fun i => if i < B then bitsOf n i else bitsOf c (i - B)
+```
+
+The subject lives below the verifier's time bound `B`; the certificate lives above
+it. A verifier that halts within `B` steps cannot read cell `B` at all, so it
+cannot see the certificate.
+
+## The simulation lemma
+
+The one non-trivial fact the whole construction rests on:
+
+```lean
+theorem runFuel_agree_answer (j : Nat) (tm : Machine) (s p K : Nat)
+    (tape tape' : Nat → Bool), 0 < K → p + j ≤ K → AgreeUpTo K tape tape' →
+      ((∃ u, runFuel j tm s tape p = some u ∧ u 0 = true) ↔
+       (∃ v, runFuel j tm s tape' p = some v ∧ v 0 = true))
+```
+
+A run of `j` steps from cell `p` reads only cells `< p + j`. Proved by induction on
+`j` with the invariant `AgreeUpTo K`, where `K` is a *free* bound kept fixed across
+the induction — no arithmetic rewriting is needed in the step.
+
+Two more lemmas (also in `Fuel.lean`) support the polynomial-time comparison:
+
+| Lemma | Statement |
+|---|---|
+| `runFuel_halting_mono` | a halting run stays halting, with the same tape, under any larger fuel |
+| `runFuel_unique` | two halting runs from one configuration end at the same tape |
+| `powPos` | `0 < a → 0 < a ^ k` (core Lean only — no Mathlib in this project) |
+| `zeroAddLe` | `0 + a ≤ a` |
+
+## `P ⊆ NP`, proved
+
+```lean
+theorem P_v_subset_NP_v {L : Nat → Prop} (h : InP_v L) : InNP_v L
+```
+
+Certificate `0` always suffices: the verifier is the decider, and `certTape B n 0`
+agrees with `bitsOf n` at every cell below `B`. The proof needs
+`runFuel_agree_answer` (the certificate is out of reach) and `runFuel_unique` (the
+decider's halting run and its accepting run end at the same tape — otherwise a
+machine could halt with one tape inside its bound and another on acceptance).
+
+## Honest limits, restated
+
+1. `P_v_subset_NP_v` is a real inclusion: `Classes2.not_InP_v_diagonal` shows
+   `InP_v` does *not* contain the diagonal language for any complete enumeration,
+   so `InP_v ⊆ InNP_v` is not the collapse of everything into everything.
+2. `PneNP_v` is stated and **not decided** anywhere in this repository.
+   `Classes2.PneNP_v_iff_not_PeNP_v` is the only "dichotomy" theorem, and it is
+   `Classical.em` in disguise.
+3. `LastMile` (`Missing.lean`) is the cost-model form and stays open;
+   `PneNP_v` is the machine-model form and is the statement this repository now
+   endorses. `docs/p-vs-np-open-items.md` records the disposition of every open
+   item.
+4. Steps 1–3 are done here. **Step 4 (Cook–Levin) is not re-proved** — it is
+   already machine-checked against the canonical Clay definitions elsewhere; see
+   `docs/p-vs-np-audit-2026-nov-dec.md`.

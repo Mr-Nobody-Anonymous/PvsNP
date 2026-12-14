@@ -67,6 +67,27 @@ open here: it needs a machine-composition lemma, and it is named as
 The gate now refuses to build if `Machines.InP_m` or `Machines.model_is_faithful`
 disappears, so the development cannot quietly lose its only faithful statement.
 
+### Second pass: `P ⊆ NP` actually proved
+
+`lean/PvsNP/Fuel.lean` + `lean/PvsNP/Classes2.lean` close the obligation left by the
+first pass.  One machine, one tape semantics, two classes — and the certificate
+lives *above* the verifier's time bound, so the verifier cannot read it:
+
+| Theorem | Content |
+|---|---|
+| `TM.runFuel_agree_answer` | **simulation lemma**: a `j`-step run from cell `p` reads only cells `< p + j` |
+| `TM.runFuel_halting_mono`, `TM.runFuel_unique` | halting is absorbing; a machine has at most one halting tape |
+| `Classes2.InP_v`, `Classes2.InNP_v` | `P` (universal decider) and `NP` (existential over certificates) over one `TM.Machine` |
+| `Classes2.P_v_subset_NP_v` | **`P ⊆ NP`, proved** — certificate `0` always suffices |
+| `Classes2.not_InP_v_diagonal` | `InP_v` is properly narrower than the cost model: the inclusion is not a collapse |
+| `Classes2.PneNP_v_iff_not_PeNP_v` | the machine-model question is well-defined (and open) |
+
+The proof of `P ⊆ NP` is not `rfl` and not a named obligation: it needs the
+simulation lemma (to know the certificate is out of reach) and uniqueness of
+halting (so the decider's bounded run and its accepting run end at the same tape).
+`docs/p-vs-np-model-fix.md` records the construction; `docs/p-vs-np-open-items.md`
+is the disposition of every open item (Steps 4–5 of the plan).
+
 ### The five-stage roadmap, executed
 
 `docs/p-vs-np-roadmap-executed.md` walks the roadmap's five stages and records,

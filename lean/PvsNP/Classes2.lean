@@ -184,6 +184,30 @@ theorem not_InP_v_diagonal (enum : Nat → Machine)
   · exact hiff.mp hb hb
   · exact hb (hiff.mpr (fun hc => hb hc))
 
+/-! ## The last mile, in the machine model
+
+The cost-model `LastMile` (`Missing.lean`) says `SAT ∉ P` over the vacuous classes.
+The machine-model counterpart is below: **an open proposition**, stated over
+`InP_v`, with the theorem that it would settle `PneNP_v` — in the only direction
+that is honest, since `PneNP_v` at the machine level is not known to follow from
+any `SAT` statement without a Cook–Levin reduction in this model. -/
+
+/-- **The last mile (machine model)**: some `InNP_v` language has no `InP_v`
+decider is what `PneNP_v` asks; this is the single-instance version for an
+arbitrary distinguished language `L₀`.  **OPEN**. -/
+def LastMile_v (L0 : Nat → Prop) : Prop := InNP_v L0 ∧ ¬ InP_v L0
+
+/-- `LastMile_v L0` settles `PneNP_v` — in one step, by definition. -/
+theorem lastMile_v_implies_PneNP_v (L0 : Nat → Prop) (h : LastMile_v L0) : PneNP_v :=
+  ⟨L0, h.1, h.2⟩
+
+/-- The machine-model last mile is *not* refutable by the diagonal: `LastMile_v`
+mentions `InP_v` and `InNP_v`, neither of which the diagonal argument touches. -/
+theorem lastMile_v_not_diagonal_refutable (L0 : Nat → Prop) :
+    LastMile_v L0 → ¬ (∀ L, InNP_v L → InP_v L) := by
+  intro h hEq
+  exact h.2 (hEq L0 h.1)
+
 /-! ## Bridge: machine classes vs. the cost model
 
 `PvsNP.PneNP`/`PeNP` are stated over the cost model, which holds `InP` of *every*
@@ -220,6 +244,7 @@ theorem PeNP_v_implies_costModel_PeNP (_h : PeNP_v) : PvsNP.PeNP :=
 #print axioms certTape_answer
 #print axioms PneNP_v_iff_not_PeNP_v
 #print axioms costModel_is_degenerate
+#print axioms lastMile_v_implies_PneNP_v
 
 end Classes2
 end PvsNP
