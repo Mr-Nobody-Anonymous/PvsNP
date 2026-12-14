@@ -185,6 +185,8 @@ run_cmd do
 expresses the problem): {broken}"
   if bad.isEmpty then
     logInfo "gateNoSolution: PASS — no declaration decides PneNP or PeNP; \
-definitions intact (PneNP/PeNP use InP/InNP)."
+definitions intact in shape (PneNP/PeNP use InP/InNP). WARNING: shape is not \
+meaning — Regression.everything_inP proves the cost model makes every language \
+InP, so the statement is not yet complexity-faithful; see TM.lean."
   else
     throwError "gateNoSolution: FAIL — decl(s) decide the conjecture: {bad}"

@@ -12,3 +12,4 @@ import PvsNP.Missing
 import PvsNP.Regression
 import PvsNP.Circuits
 import PvsNP.TM
+import PvsNP.Bridge
