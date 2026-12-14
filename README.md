@@ -31,7 +31,19 @@ allowed, and are exactly what the repository contains. If a real proof is ever a
 `lake build` fails until the gate is deleted, which is the honest way to make a claim
 falsifiable.
 
-### The missing things, itemized — and tested
+### ### The five-stage roadmap, executed
+
+`docs/p-vs-np-roadmap-executed.md` walks the roadmap's five stages and records,
+per stage, the machine-checked deliverable and the honest outcome.  Headline:
+Stage 1 is where the audit turned up the deepest finding — `Regression.everything_inP`
+proves that the cost-only model makes **every** language polynomial-time, so
+`Classes.lean`'s `InP`/`InNP` cannot state P vs NP; `TM.lean` supplies an explicit
+machine model in which the diagonal language escapes (`costModel_is_strictly_wider`).
+
+The three barriers are stated in `docs/p-vs-np-barriers.md`, each with what a
+solution must evade.
+
+The missing things, itemized — and tested
 
 [`docs/p-vs-np-solution-landscape.md` §6](docs/p-vs-np-solution-landscape.md) is a full
 execution sweep: 43 Lean targets, 3 gates, 15/15 assertions, all 9 experiments (timings
