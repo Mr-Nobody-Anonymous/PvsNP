@@ -10,3 +10,4 @@ import PvsNP.FormulaShare
 import PvsNP.Verdict
 import PvsNP.Missing
 import PvsNP.Regression
+import PvsNP.Circuits
