@@ -136,16 +136,21 @@ theorem size_encode_le (A : Alg) (T m : Nat) :
   have h := size_formulaOf_le (transitionClauses A T)
   have hsum : ((transitionClauses A T).map BFormula.size).sum =
       4 * (transitionClauses A T).length := by
-    induction (transitionClauses A T) with
-    | nil => rfl
-    | cons p ps ih =>
-      have hp : p.size = 4 :=
-        size_mem_transitionClauses A T (List.mem_cons_self p ps)
-      have ih' : (ps.map BFormula.size).sum = 4 * ps.length :=
-        ih (fun q hq => size_mem_transitionClauses A T (List.mem_cons_of_mem _ hq))
-      simp only [List.map_cons, List.sum_cons, List.length_cons]
-      rw [hp, ih']
-      omega
+    -- Prove the size equation for the map of a *general* list first.
+    have key : ∀ l : List BFormula,
+        (∀ p ∈ l, p.size = 4) → (l.map BFormula.size).sum = 4 * l.length := by
+      intro l
+      induction l with
+      | nil => intro _; rfl
+      | cons p ps ih =>
+        intro h
+        have hp : p.size = 4 := h p (List.mem_cons_self ..)
+        have ih' : (ps.map BFormula.size).sum = 4 * ps.length :=
+          ih (fun q hq => h q (List.mem_cons_of_mem _ hq))
+        simp only [List.map_cons, List.sum_cons, List.length_cons]
+        rw [hp, ih']
+        omega
+    exact key _ (fun q hq => size_mem_transitionClauses A T hq)
   rw [hsum] at h
   omega
 
