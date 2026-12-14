@@ -73,7 +73,7 @@ recorded), and a ten-row table of exactly what is missing. Condensed:
 | 7 | Circuit model is formula trees only | No |
 | 8 | Experiments are toy-scale (n ≤ 24) | No |
 | 9 | Doc drift on job counts | No — fixed |
-| 10 | No bridge to lean-dojo's `ClayPVersusNP` | No — the honest next step |
+| 10 | No bridge to lean-dojo's `ClayPVersusNP` | Statement-level (`Bridge.lean`); machine equivalence still absent |
 
 Rows 2–10 are finite work. Row 1 is the Millennium Prize, and no known technique
 reaches it (relativization, natural proofs, algebrization).
