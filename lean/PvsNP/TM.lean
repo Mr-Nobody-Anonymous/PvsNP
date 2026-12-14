@@ -68,6 +68,49 @@ def PolyTime (tm : Machine) : Prop :=
 def decides (tm : Machine) (L : Nat → Prop) : Prop :=
   ∀ n : Nat, (accepts tm n ↔ L n)
 
+
+/-- **Fuel monotonicity.**  If the machine halts within `k` steps, it halts with
+the same final tape within any larger number of steps — once `next` returns
+`none` the state never changes again. -/
+theorem runFuel_mono : ∀ (k : Nat) (tm : Machine) (s : Nat) (tape : Nat → Bool)
+    (p : Nat) (t' : Nat → Bool), runFuel k tm s tape p = some t' →
+    ∀ j : Nat, runFuel (k + j) tm s tape p = some t'
+  | 0, tm, s, tape, p, t', h => by
+      simp only [runFuel] at h
+      -- k = 0 has no halting run
+      exact absurd h (by simp)
+  | k + 1, tm, s, tape, p, t', h => by
+      intro j
+      cases j with
+      | zero => simpa using h
+      | succ j =>
+        match hstep : tm.next s (tape p) with
+        | none =>
+          -- already halted: `runFuel` returns `some tape` for every fuel
+          have h' : runFuel (k + 1) tm s tape p = some tape := by
+            simp only [runFuel, hstep]
+          rw [h'] at h
+          have hte : t' = tape := by simpa using h
+          subst hte
+          simp only [runFuel, hstep]
+        | some (s', b) =>
+          have h' : runFuel (k + 1) tm s tape p =
+              runFuel k tm s' (fun i => if i = p then b else tape i) (p + 1) := by
+            simp only [runFuel, hstep]
+          rw [h'] at h
+          -- recurse on `k + (j + 1) = (k + j) + 1`
+          have hrec := runFuel_mono k tm s' (fun i => if i = p then b else tape i)
+            (p + 1) t' h (j + 1)
+          simpa only [runFuel, hstep, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+            using hrec
+
+/-- A halting run of any length bounds a halting run within exactly `k` steps. -/
+theorem halts_of_le {tm : Machine} {k : Nat} {n : Nat} (h : HaltsIn tm k n) :
+    ∀ j : Nat, HaltsIn tm (k + j) n := by
+  obtain ⟨t', ht'⟩ := h
+  intro j
+  exact ⟨t', runFuel_mono k tm 0 (bitsOf n) 0 t' ht' j⟩
+
 /-- **The polynomial-time decidable languages of an explicit machine model.**
 Unlike `PvsNP.InP`, this quantifies over finitely describable objects and a real
 step count, so it cannot be satisfied by an arbitrary predicate. -/
