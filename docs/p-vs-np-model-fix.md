@@ -186,6 +186,19 @@ agrees with `bitsOf n` at every cell below `B`. The proof needs
 decider's halting run and its accepting run end at the same tape — otherwise a
 machine could halt with one tape inside its bound and another on acceptance).
 
+## Non-vacuity: the class is inhabited
+
+`InP_v` is not empty, and not everything.  Both halves are theorems:
+
+* `Classes2.InP_v_lsb` — an explicit two-state machine (`lsbMachine`) decides the
+  least significant bit of its input and halts in two steps, so
+  `InP_v (fun n => bitsOf n 0 = true)`.
+* `Classes2.not_InP_v_diagonal` — the diagonal language of a complete enumeration
+  is in no `InP_v`.
+
+So `InP_v ⊆ InNP_v` is a containment of a populated, proper subclass — not
+`∅ ⊆ ∅` and not `everything ⊆ everything`.
+
 ## Honest limits, restated
 
 1. `P_v_subset_NP_v` is a real inclusion: `Classes2.not_InP_v_diagonal` shows

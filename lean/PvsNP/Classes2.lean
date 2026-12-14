@@ -184,6 +184,29 @@ theorem not_InP_v_diagonal (enum : Nat → Machine)
   · exact hiff.mp hb hb
   · exact hb (hiff.mpr (fun hc => hb hc))
 
+/-! ## The TM-model forms of the Step-3 bridge lemmas — named obligations
+
+The cost-model facts exist (`SAT.SAT_in_NP`, `Classes.P_subset_NP`).  Their
+TM-model counterparts need a machine *compiler*: an encoding of formulas into tape
+inputs, a simulation between machines, and a cost accounting for the simulated
+steps.  None of that exists in this repository, so both are stated as **named
+obligations** — `Prop`s, assumed nowhere — which keeps the gap visible in Lean
+instead of describing it only in prose.
+-/
+
+/-- **Named obligation: `SAT ∈ NP` in the TM model.**  Given an encoding of Boolean
+formulas into tape inputs, the encoded satisfiability language is in `InNP_v`.
+**NOT PROVED.** -/
+def SAT_in_NP_TM (Enc : Nat → PvsNP.BFormula) : Prop :=
+  InNP_v (fun n => PvsNP.SAT (Enc n))
+
+/-- **Named obligation: `P` is closed under conjunction.**  A poly-time decider for
+`L₁` and one for `L₂` should give one for `L₁ ∧ L₂`; this needs a machine-composition
+constructor (run `tm₁`, remember its answer, run `tm₂`) and a polynomial bound for
+the composed run.  **NOT PROVED.** -/
+def P_closed_under_and : Prop :=
+  ∀ L₁ L₂ : Nat → Prop, InP_v L₁ → InP_v L₂ → InP_v (fun n => L₁ n ∧ L₂ n)
+
 /-! ## The last mile, in the machine model
 
 The cost-model `LastMile` (`Missing.lean`) says `SAT ∉ P` over the vacuous classes.
@@ -207,6 +230,87 @@ theorem lastMile_v_not_diagonal_refutable (L0 : Nat → Prop) :
     LastMile_v L0 → ¬ (∀ L, InNP_v L → InP_v L) := by
   intro h hEq
   exact h.2 (hEq L0 h.1)
+
+/-! ## Non-vacuity: the machine class computes something
+
+`InP_v` is not empty and not everything.  A two-state machine decides the least
+significant bit of its input, and it does so in two steps — so `InP_v` holds of a
+language that genuinely depends on the input, while `not_InP_v_diagonal` shows it
+fails of the diagonal.  Both facts together are what "a class" should mean. -/
+
+/-- A two-state machine: step 1 copies the first bit back to cell 0 and moves to
+state 1; the next step halts.  The tape after halting is `lsbUpdate tape`. -/
+def lsbMachine : Machine :=
+  ⟨fun s b => match s with
+    | 0 => some (1, b)
+    | _ => none⟩
+
+/-- The tape after `lsbMachine` halts: cell 0 keeps the input bit, the rest is
+untouched. -/
+def lsbUpdate (tape : Nat → Bool) : Nat → Bool :=
+  fun i => if i = 0 then tape 0 else tape i
+
+/-- `lsbMachine` halts at fuel 2, leaving `lsbUpdate tape`.  By `rfl`: the whole
+computation is closed-form. -/
+theorem lsb_runFuel_two (tape : Nat → Bool) :
+    TM.runFuel 2 lsbMachine 0 tape 0 = some (lsbUpdate tape) := rfl
+
+/-- One step is not enough: with fuel 1 the machine has not halted yet. -/
+theorem lsb_runFuel_one (tape : Nat → Bool) :
+    TM.runFuel 1 lsbMachine 0 tape 0 = none := rfl
+
+/-- Once it has halted, every larger fuel reports the same tape. -/
+theorem lsb_runFuel_ge_two (tape : Nat → Bool) (j : Nat) :
+    TM.runFuel (2 + j) lsbMachine 0 tape 0 = some (lsbUpdate tape) :=
+  TM.runFuel_halting_mono (lsb_runFuel_two tape) j
+
+/-- **The language of `lsbMachine` is the least significant bit.** -/
+theorem lsb_accepts (n : Nat) :
+    TM.accepts lsbMachine n ↔ bitsOf n 0 = true := by
+  constructor
+  · rintro ⟨k, t', hk, hcell⟩
+    match k with
+    | 0 =>
+        simp only [TM.runFuel] at hk
+        exact absurd hk (by simp)
+    | 1 =>
+        rw [lsb_runFuel_one] at hk
+        exact absurd hk (by simp)
+    | j + 2 =>
+        rw [Nat.add_comm j 2, lsb_runFuel_ge_two (bitsOf n) j] at hk
+        have ht' : t' = lsbUpdate (bitsOf n) := (Option.some.inj hk).symm
+        rw [ht'] at hcell
+        simpa [lsbUpdate] using hcell
+  · intro hb
+    exact ⟨2, lsbUpdate (bitsOf n), lsb_runFuel_two (bitsOf n), hb⟩
+
+/-- **`lsbMachine` halts within `(n + 2) ^ 1` steps on every input**: it needs two
+steps, and `2 ≤ (n + 2) ^ 1` for every `n`. -/
+theorem lsb_halts (n : Nat) : TM.HaltsIn lsbMachine ((n + 2) ^ 1) n := by
+  have heq : (n + 2) ^ 1 = 2 + n := by rw [Nat.pow_one, Nat.add_comm]
+  rw [heq]
+  exact ⟨lsbUpdate (bitsOf n), lsb_runFuel_ge_two (bitsOf n) n⟩
+
+/-- **`lsbMachine` runs in polynomial time**: two steps, so exponent `1`. -/
+theorem lsb_polyTime : TM.PolyTime lsbMachine :=
+  ⟨1, lsb_halts⟩
+
+/-- **`InP_v` is inhabited**, by a real machine deciding a real language. -/
+theorem InP_v_lsb : InP_v (fun n => bitsOf n 0 = true) :=
+  ⟨lsbMachine, 1, lsb_accepts, lsb_halts⟩
+
+/-- Hence so is `InNP_v`: the two classes are not empty, and `P_v ⊆ NP_v` is a
+containment of non-empty classes. -/
+theorem InNP_v_lsb : InNP_v (fun n => bitsOf n 0 = true) :=
+  P_v_subset_NP_v InP_v_lsb
+
+/-- **The classes differ on the diagonal**: there is a language in no `InP_v`, so
+`InP_v` is a proper part of the cost model *and* `InP_v` is inhabited.  Together
+with `InP_v_lsb` this is the non-vacuity certificate. -/
+theorem InP_v_nontrivial (enum : Nat → Machine)
+    (henum : ∀ tm : Machine, ∃ n : Nat, enum n = tm) :
+    (∃ L : Nat → Prop, InP_v L) ∧ (∃ L : Nat → Prop, ¬ InP_v L) :=
+  ⟨⟨_, InP_v_lsb⟩, ⟨_, not_InP_v_diagonal enum henum⟩⟩
 
 /-! ## Bridge: machine classes vs. the cost model
 
