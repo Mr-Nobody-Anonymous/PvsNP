@@ -32,6 +32,19 @@ theorem runFuel_succ_eq (j : Nat) (tm : Machine) (s p : Nat) (tape : Nat → Boo
        | some (s', b) => runFuel j tm s' (fun i => if i = p then b else tape i) (p + 1)) :=
   rfl
 
+/-! ## Two arithmetic facts (core Lean only — no Mathlib here) -/
+
+/-- A positive base has positive powers. -/
+theorem powPos (a k : Nat) (h : 0 < a) : 0 < a ^ k := by
+  induction k with
+  | zero => exact Nat.zero_lt_one
+  | succ k ih =>
+      rw [Nat.pow_succ]
+      exact Nat.mul_pos ih h
+
+/-- `0 + a ≤ a`, so the simulation lemma's `p + j ≤ K` can be supplied at `p = 0`. -/
+theorem zeroAddLe (a : Nat) : 0 + a ≤ a := Nat.le_of_eq (Nat.zero_add a)
+
 /-! ## Tape agreement -/
 
 /-- Two tapes agree up to cell `K`. -/

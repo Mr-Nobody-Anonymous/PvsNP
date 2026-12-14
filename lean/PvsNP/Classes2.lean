@@ -117,8 +117,8 @@ theorem P_v_subset_NP_v {L : Nat → Prop} (h : InP_v L) : InNP_v L := by
   have hagree : TM.AgreeUpTo ((n + 0 + 2) ^ k) (certTape ((n + 0 + 2) ^ k) n 0) (bitsOf n) := by
     intro i hi
     exact certTape_below ((n + 0 + 2) ^ k) n 0 i hi
-  have hpos : 0 < (n + 0 + 2) ^ k := Nat.pos_pow_of_pos (by omega : 0 < n + 0 + 2) k
-  have hle : 0 + (n + 0 + 2) ^ k ≤ (n + 0 + 2) ^ k := Nat.le_add_left _ 0
+  have hpos : 0 < (n + 0 + 2) ^ k := TM.powPos (n + 0 + 2) k (by omega)
+  have hle : 0 + (n + 0 + 2) ^ k ≤ (n + 0 + 2) ^ k := TM.zeroAddLe _
   have hsim := TM.runFuel_agree_answer ((n + 0 + 2) ^ k) tm 0 0 ((n + 0 + 2) ^ k)
     (certTape ((n + 0 + 2) ^ k) n 0) (bitsOf n)
     hpos hle hagree
@@ -134,8 +134,8 @@ theorem P_v_subset_NP_v {L : Nat → Prop} (h : InP_v L) : InNP_v L := by
   · rintro ⟨c, t', ht', hcell⟩
     have hsim' := TM.runFuel_agree_answer ((n + c + 2) ^ k) tm 0 0 ((n + c + 2) ^ k)
       (certTape ((n + c + 2) ^ k) n c) (bitsOf n)
-      (Nat.pos_pow_of_pos (by omega : 0 < n + c + 2) k)
-      (Nat.le_add_left _ 0)
+      (TM.powPos (n + c + 2) k (by omega))
+      (TM.zeroAddLe _)
       (fun i hi => certTape_below ((n + c + 2) ^ k) n c i hi)
     obtain ⟨t'', ht'', _⟩ := hsim'.mp ⟨t', ht', hcell⟩
     exact (hdec n).mp ⟨t'', ht'', hcell⟩
