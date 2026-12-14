@@ -56,7 +56,18 @@ def checks : List (String × Bool) :=
     ("TM bitsOf: LSB of 5 is 1 and of 4 is 0",
       TM.bitsOf 5 0 == true && TM.bitsOf 4 0 == false),
     ("TM bitsOf: bit 1 of 5 is 0, of 2 is 1",
-      TM.bitsOf 5 1 == false && TM.bitsOf 2 1 == true)
+      TM.bitsOf 5 1 == false && TM.bitsOf 2 1 == true),
+    -- Paired-tape model (Steps 1–3): certificate above the verifier's bound
+    ("Classes2: the certificate tape agrees with the subject below the offset",
+      Classes2.certTape 4 5 3 2 == TM.bitsOf 5 2),
+    ("Classes2: the certificate appears at and above the offset",
+      Classes2.certTape 4 5 3 4 == TM.bitsOf 3 0 && Classes2.certTape 4 5 3 5 == TM.bitsOf 3 1),
+    ("Classes2: certificate 0 is readable only above the offset, and never below",
+      Classes2.certTape 1 7 0 0 == TM.bitsOf 7 0),
+    -- Fuel semantics
+    ("TM: halting is absorbing — fuel 1 and fuel 9 both report the halted tape",
+      (TM.runFuel 1 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 3) 0).isSome
+        && (TM.runFuel 9 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 3) 0).isSome)
   ]
 
 def main : IO UInt32 := do

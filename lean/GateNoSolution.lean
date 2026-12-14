@@ -193,11 +193,27 @@ is missing; without it the development has no complexity-faithful statement."
   if !env.contains `PvsNP.Machines.model_is_faithful then
     throwError "gateNoSolution: FAIL — `Machines.model_is_faithful` is missing; \
 the machine model is no longer certified strictly narrower than the cost model."
+  -- (5) Confirm the second-generation model: two classes over one tape semantics,
+  -- and that `P ⊆ NP` is a proved theorem rather than a named obligation.
+  if !env.contains `PvsNP.Classes2.InP_v then
+    throwError "gateNoSolution: FAIL — `Classes2.InP_v` is missing; the paired \
+tape model (Steps 1–2 of the plan) is gone."
+  if !env.contains `PvsNP.Classes2.InNP_v then
+    throwError "gateNoSolution: FAIL — `Classes2.InNP_v` is missing; the verifier \
+class of the paired tape model is gone."
+  if !env.contains `PvsNP.Classes2.P_v_subset_NP_v then
+    throwError "gateNoSolution: FAIL — `Classes2.P_v_subset_NP_v` is missing; \
+`P ⊆ NP` must remain a proved theorem, not an obligation."
+  if !env.contains `PvsNP.TM.runFuel_agree_answer then
+    throwError "gateNoSolution: FAIL — `TM.runFuel_agree_answer` is missing; the \
+simulation lemma is what makes `P ⊆ NP` non-circular."
   if bad.isEmpty then
     logInfo "gateNoSolution: PASS — no declaration decides PneNP or PeNP. \
 Shape is intact (PneNP/PeNP use InP/InNP) but shape is not meaning: \
 Regression.everything_inP proves the cost model accepts every language. \
-The faithful restatement is Machines.InP_m / Machines.InNP_m, and \
-Machines.model_is_faithful certifies it is strictly narrower — checked above."
+The faithful restatement is Classes2.InP_v / Classes2.InNP_v over one tape \
+semantics, and Machines.model_is_faithful certifies it is strictly narrower than \
+the cost model — checked above.  `Classes2.P_v_subset_NP_v` proves P ⊆ NP; the \
+simulation lemma `TM.runFuel_agree_answer` is what keeps that proof honest."
   else
     throwError "gateNoSolution: FAIL — decl(s) decide the conjecture: {bad}"
