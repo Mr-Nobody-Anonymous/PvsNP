@@ -96,6 +96,8 @@ theorem nodeCount_le_size (t : FT) : nodeCount t ≤ t.size := by
         (union (nodeSet a) (nodeSet b)).length + 1 :=
       length_ins_le _ _
     have h2 := length_union_le (nodeSet a) (nodeSet b)
+    have ha : (nodeSet a).length ≤ a.size := iha
+    have hb : (nodeSet b).length ≤ b.size := ihb
     rw [show nodeCount (FT.nand a b) =
         (ins (FT.nand a b) (union (nodeSet a) (nodeSet b))).length from rfl]
     rw [show (FT.nand a b).size = a.size + b.size + 1 from rfl]
