@@ -115,7 +115,8 @@ jobs:
             experiments/expB_prime_tight.py \
             experiments/expB_boundary.py \
             experiments/expC_gapfamily.py \
-            experiments/expD_methods.py
+            experiments/expD_methods.py \
+            experiments/expE_scaleup.py
           do
             echo "=== Running $script ==="
             python -u "$script" | tee /tmp/exp.out

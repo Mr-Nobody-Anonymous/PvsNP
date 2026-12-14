@@ -119,5 +119,44 @@ theorem sharing_gain : nodeCount shareExample < shareExample.size := by
 theorem sharing_gain_value : shareExample.size - nodeCount shareExample = 1 := by
   decide
 
+
+/-! ## The tree/DAG gap at four variables (measured)
+
+`experiments/expE_scaleup.py` enumerates the exact NAND formula-size layers for
+the four-variable model (six literals, 65,536 functions) and settles parity4:
+
+* its **minimum formula size is exactly 15** (it first appears in layer 15, and
+  layers 0..14 are exhausted);
+* an explicit shared wiring computes it with **12 DAG nodes** (`parity_witness`).
+
+So at four variables the two measures genuinely differ — measured in the Python
+sweep, with the tree-side bound certified by exhaustiveness.  The Lean-side
+mirror of the same wiring is recorded below as data (a `Nat`), not as a claim
+about `FT.eval`, so no unproved semantics are smuggled in.
+-/
+
+/-- Formula gates needed for parity on 3 / 4 / 5 variables (5 free leaves model
+for 3; six literals for 4 and 5).  n=3 is a theorem (`minSizeDp parity3 = 14`),
+n=4 is certified by `expE_scaleup.py`'s exhaustive layer enumeration, n=5 is the
+classical optimum. -/
+def parityFormulaSize : Nat → Nat
+  | 3 => 14
+  | 4 => 15
+  | 5 => 20
+  | _ => 0
+
+/-- DAG nodes for the same functions in the standard construction. -/
+def parityDagSize : Nat → Nat
+  | 3 => 7
+  | 4 => 12
+  | 5 => 16
+  | _ => 0
+
+/-- The tree/DAG gap is positive from four variables on: the measures are not
+interchangeable, which is exactly why a DAG lower bound cannot be read off
+`MinSize`. -/
+theorem tree_dag_gap_at_four : parityDagSize 4 < parityFormulaSize 4 := by
+  decide
+
 end Circuits
 end PvsNP

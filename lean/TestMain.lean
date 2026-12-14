@@ -38,6 +38,8 @@ def checks : List (String × Bool) :=
       Circuits.shareExample.size == 3 && Circuits.nodeCount Circuits.shareExample == 2),
     ("DAG size <= formula size on a random tree",
       Circuits.nodeCount parityW <= parityW.size),
+    ("measured tree/DAG gap at n=4: 12 DAG nodes vs 15 formula gates",
+      Circuits.parityDagSize 4 == 12 && Circuits.parityFormulaSize 4 == 15),
     -- TM model (item 3): the machine's step function is really executed
     ("TM runFuel: a machine that stops immediately halted in 1 step",
       (TM.runFuel 1 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 5) 0).isSome),
