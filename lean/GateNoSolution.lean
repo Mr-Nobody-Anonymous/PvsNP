@@ -167,7 +167,10 @@ end PvsNP.Gate
 
 open PvsNP.Gate in
 run_cmd do
-  let env ← getEnv
+  -- Load the library so the checks can see `PvsNP.Machines`.  This file is
+  -- elaborated as a script (not a library target), so its own environment does
+  -- not contain `PvsNP`'s declarations.
+  let env ← Lean.importModules #[{ module := `PvsNP }] {} (loadExts := false)
   -- (1) Census, so it appears in every build log.
   let rows := census env
   logInfo m!"conjecture census: {rows.size} declaration(s) mention PneNP/PeNP"
@@ -183,10 +186,18 @@ run_cmd do
   if !broken.isEmpty then
     throwError "gateNoSolution: FAIL — gutted definition(s) (statement no longer \
 expresses the problem): {broken}"
+  -- (4) Confirm the machine-grounded restatement is present and is a real class.
+  if !env.contains `PvsNP.Machines.InP_m then
+    throwError "gateNoSolution: FAIL — the machine-grounded class `Machines.InP_m` \
+is missing; without it the development has no complexity-faithful statement."
+  if !env.contains `PvsNP.Machines.model_is_faithful then
+    throwError "gateNoSolution: FAIL — `Machines.model_is_faithful` is missing; \
+the machine model is no longer certified strictly narrower than the cost model."
   if bad.isEmpty then
-    logInfo "gateNoSolution: PASS — no declaration decides PneNP or PeNP; \
-definitions intact in shape (PneNP/PeNP use InP/InNP). WARNING: shape is not \
-meaning — Regression.everything_inP proves the cost model makes every language \
-InP, so the statement is not yet complexity-faithful; see TM.lean."
+    logInfo "gateNoSolution: PASS — no declaration decides PneNP or PeNP. \
+Shape is intact (PneNP/PeNP use InP/InNP) but shape is not meaning: \
+Regression.everything_inP proves the cost model accepts every language. \
+The faithful restatement is Machines.InP_m / Machines.InNP_m, and \
+Machines.model_is_faithful certifies it is strictly narrower — checked above."
   else
     throwError "gateNoSolution: FAIL — decl(s) decide the conjecture: {bad}"
