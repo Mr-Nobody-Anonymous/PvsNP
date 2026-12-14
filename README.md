@@ -35,7 +35,7 @@ every run:
 | `lake env lean GateNoSolution.lean` | no declaration in the development *decides* `PneNP`/`PeNP`; prints the census of every statement that mentions them | ✅ PASS, census = 3 honest implications |
 | `lake exe gate` | re-scans the library **and** re-parses every source file of `lean/` | ✅ PASS, 0 offenders |
 | `lake exe test` | 21 runtime assertions cross-validating `experiments.py`, the DAG model and the TM step function | ✅ 21/21 |
-| `python experiments/*.py` | all 9 experiments, `MISMATCH`-checked | ✅ |
+| `python experiments/*.py` | all 10 experiments, `MISMATCH`-checked | ✅ |
 
 The gate's rule (`PvsNP.Gate.isDecisive`): a declaration decides the conjecture iff its
 statement is a **closed proof** of `PneNP`/`PeNP` or of its negation. Statements *about*

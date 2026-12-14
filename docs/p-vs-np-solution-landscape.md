@@ -136,9 +136,9 @@ inherent, not sloppy.
 | 5 | **26 `opaque` predicates** in `Statements.lean` | placeholders | huge | No |
 | 6 | **`WireCluster` / `GapFamily`** | named `def`s, open | open | Would be a route, not the goal |
 | 7 | **Circuit model** (DAG/formula, not only trees) | formula trees only | medium | No |
-| 8 | Experiments: **toy scale only** (n ≤ 24, 3–4 vars) | by design | — | No |
+| 8 | Experiments: **toy scale only** (n ≤ 24, 3–4 vars) | by design | — | No — but `expE_scaleup.py` now certifies **parity4 = exactly 15 NAND formula gates**, with a 12-node DAG witness, and reproduces the Lean histogram from scratch |
 | 9 | **Doc drift** (was: `docs/*.md` quoted 30/33/36 jobs vs 43 today) | **fixed in this sweep** | — | No |
-| 10 | **No NP-hardness bridge** from this repo's `PneNP` to lean-dojo's `ClayPVersusNP` | absent | small–medium | No, but it is the honest next step |
+| 10 | **No NP-hardness bridge** from this repo's `PneNP` to lean-dojo's `ClayPVersusNP` | statement-level only: `Bridge.toCanonical` / `Bridge.ofCanonical_refutes` (`Bridge.lean`) | small–medium | No — the machine-equivalence step is still absent |
 
 **Reading of the table.** Rows 2–10 are work: real, checkable, finite. Row 1 is the
 Millennium Prize and is not known to be reachable by any technique (the three barriers).
