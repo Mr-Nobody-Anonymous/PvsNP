@@ -255,7 +255,7 @@ theorem lsb_accepts (n : Nat) :
         exact absurd hk (by simp)
     | j + 2 =>
         rw [Nat.add_comm j 2, lsb_runFuel_ge_two (bitsOf n) j] at hk
-        have ht' : t' = lsbUpdate (bitsOf n) := Option.some.inj hk
+        have ht' : t' = lsbUpdate (bitsOf n) := (Option.some.inj hk).symm
         rw [ht'] at hcell
         simpa [lsbUpdate] using hcell
   · intro hb
