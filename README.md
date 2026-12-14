@@ -2,6 +2,19 @@
 
 > **Scope note:** This repository does not claim a proof of P vs NP, which remains open. It organizes complexity-theory surveys, Python experiments, and a Lean 4.36.0 formalization of complexity classes, concrete NAND formula bounds, barrier statements, and formula-sharing subcomputation bounds.
 
+> **⚠ Central finding (machine-checked, Nov 2026).** The cost-model definitions
+> `InP`/`InNP` in `lean/PvsNP/Classes.lean` do **not** express computational
+> complexity: nothing requires the decider to be computable, so
+> `PvsNP.Regression.everything_inP` proves that **every** language `L` is `InP`,
+> and `PeNP_of_costModel` derives `P = NP` inside the model.  The implication is
+> unavoidable and is now a theorem, not a warning label: `PneNP` cannot be stated
+> over `InP` as currently written.  `lean/PvsNP/TM.lean` supplies the missing
+> ingredient in miniature — an explicit step-counted machine, a diagonal language
+> that escapes every machine (`not_decides_diagonal`), and
+> `costModel_is_strictly_wider` proving the cost model is strictly wider than any
+> machine model.  Grounding `InP` on `TM.InP_TM` is the blocking prerequisite for
+> anything else in this repository.  See `docs/p-vs-np-roadmap-executed.md`.
+
 ## Repository layout
 
 - `docs/` : Surveys, 17 mini-problem analyses, roadmaps, research logs (`p-vs-np-*.md`), and
@@ -18,10 +31,10 @@ every run:
 
 | Step | What it checks | Result (Lean 4.36.0 CI) |
 |---|---|---|
-| `lake build` | every proof checked by the kernel, no `sorry` | ✅ 43 jobs |
+| `lake build` | every proof checked by the kernel, no `sorry` | ✅ 61 targets |
 | `lake env lean GateNoSolution.lean` | no declaration in the development *decides* `PneNP`/`PeNP`; prints the census of every statement that mentions them | ✅ PASS, census = 3 honest implications |
 | `lake exe gate` | re-scans the library **and** re-parses every source file of `lean/` | ✅ PASS, 0 offenders |
-| `lake exe test` | 15 runtime assertions cross-validating `experiments.py` | ✅ 15/15 |
+| `lake exe test` | 21 runtime assertions cross-validating `experiments.py`, the DAG model and the TM step function | ✅ 21/21 |
 | `python experiments/*.py` | all 9 experiments, `MISMATCH`-checked | ✅ |
 
 The gate's rule (`PvsNP.Gate.isDecisive`): a declaration decides the conjecture iff its
@@ -31,7 +44,7 @@ allowed, and are exactly what the repository contains. If a real proof is ever a
 `lake build` fails until the gate is deleted, which is the honest way to make a claim
 falsifiable.
 
-### ### The five-stage roadmap, executed
+### The five-stage roadmap, executed
 
 `docs/p-vs-np-roadmap-executed.md` walks the roadmap's five stages and records,
 per stage, the machine-checked deliverable and the honest outcome.  Headline:
