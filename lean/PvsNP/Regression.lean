@@ -30,9 +30,11 @@ admits a decider (a total function `Nat → Bool`), and nothing in `InP` asks th
 the decider be computable, so every language is `InP`. -/
 theorem everything_inP {α : Type} [Sized α] (L : α → Prop) : InP L := by
   classical
-  refine ⟨fun a => decide (L a), fun _ => 1, ⟨0, fun a => by simp⟩, ?_⟩
+  refine ⟨fun a => if h : L a then true else false, fun _ => 1, ⟨0, fun a => by simp⟩, ?_⟩
   intro a
-  exact decide_eq_true_eq
+  by_cases h : L a
+  · simp [h]
+  · simp [h]
 
 /-- `PeNP` holds in the cost model, for the reason above. -/
 theorem PeNP_of_costModel : PeNP :=
