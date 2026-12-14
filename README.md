@@ -31,6 +31,28 @@ allowed, and are exactly what the repository contains. If a real proof is ever a
 `lake build` fails until the gate is deleted, which is the honest way to make a claim
 falsifiable.
 
+### The missing things, itemized — and tested
+
+[`docs/p-vs-np-solution-landscape.md` §6](docs/p-vs-np-solution-landscape.md) is a full
+execution sweep: 43 Lean targets, 3 gates, 15/15 assertions, all 9 experiments (timings
+recorded), and a ten-row table of exactly what is missing. Condensed:
+
+| # | Missing | Blocks a solution? |
+|---|---|---|
+| 1 | `¬ InP SAT` (`Missing.LastMile`) | **YES — this is the open problem** |
+| 2 | Cook–Levin (SAT NP-complete) | No — makes the equivalence exact |
+| 3 | Explicit Turing-machine model | No — provably inter-translatable |
+| 4 | 7 of 17 mini-problems are `[STATEMENT]` only | No |
+| 5 | 26 `opaque` predicates in `Statements.lean` | No |
+| 6 | `WireCluster` / `GapFamily` open | No — a route, not the goal |
+| 7 | Circuit model is formula trees only | No |
+| 8 | Experiments are toy-scale (n ≤ 24) | No |
+| 9 | Doc drift on job counts | No — fixed |
+| 10 | No bridge to lean-dojo's `ClayPVersusNP` | No — the honest next step |
+
+Rows 2–10 are finite work. Row 1 is the Millennium Prize, and no known technique
+reaches it (relativization, natural proofs, algebrization).
+
 ### Every public claim, audited
 
 [`docs/p-vs-np-solution-landscape.md`](docs/p-vs-np-solution-landscape.md) audits ten public

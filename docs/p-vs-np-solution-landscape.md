@@ -85,3 +85,68 @@ comes close. The closest real artefacts are:
 Anything else claiming a solution today should be assumed vacuous until its
 `#print axioms` line reads `[propext, Classical.choice, Quot.sound]` **and** its statement
 unfolds to a real complexity-theory proposition.
+
+---
+
+## 6. Full test sweep of this repository (4 Dec 2026)
+
+Every component was executed and counted. Machine-read, not quoted from the README.
+
+### 6.1 Lean 4.36.0 (GitHub CI, run 47420859028 — green)
+
+| Step | Result |
+|---|---|
+| `lake build` | ✅ 43 build targets, no `sorry`, no `axiom` |
+| `lake env lean GateNoSolution.lean` | ✅ PASS — census 3, 0 decisive, definitions intact |
+| `lake exe gate` | ✅ PASS — library 0 offenders, sources 0 offenders |
+| `lake exe test` | ✅ 15/15 assertions (counted: 15) |
+| `./gate.sh` | shell syntax valid; runs build + gate + axiom audit |
+
+Module census (machine-counted): 12 modules, **93 `theorem`s**, 8 of them in
+`Verdict`/`Missing`; **26 `opaque`** declarations, all in `Statements.lean`; **26
+`native_decide`** uses.
+
+### 6.2 Python experiments (all 9, executed here)
+
+| Script | rc | Time | MISMATCH |
+|---|---|---|---|
+| `experiments.py` | 0 | 0.0 s | 0 |
+| `expA_kt_chainrule.py` | 0 | 9.5 s | 0 |
+| `expA_prime_loopvm.py` | 0 | 11.7 s | 0 |
+| `expA_share.py` | 0 | 25.5 s | 0 |
+| `expB_prime_tight.py` | 0 | 0.4 s | 0 |
+| `expB_thresh_sat.py` | 0 | **413 s** | 0 |
+| `expB_boundary.py` | 0 | 162 s | 0 |
+| `expC_gapfamily.py` | 0 | 0.1 s | 0 |
+| `expD_methods.py` | 0 | 0.5 s | 0 |
+
+Two findings from the sweep itself: (a) `expB_thresh_sat.py` takes ~7 min without
+NumPy (first run here hit a 300 s timeout; it completes at 413 s); (b) the two
+slowest scripts are the ones whose timing is the measurement, so their cost is
+inherent, not sloppy.
+
+### 6.3 The missing things, itemized
+
+| # | Missing | Status | Size | Blocks a solution? |
+|---|---|---|---|---|
+| 1 | **`¬ InP SAT`** (`Missing.LastMile`) | unproved — the actual open problem | — | **YES, it is the problem** |
+| 2 | **Cook–Levin** (SAT NP-complete) | absent | large | No — only makes the equivalence exact |
+| 3 | **Explicit TM model** (`InP`/`InNP` are poly-cost abstractions) | absent | large | No — provably inter-translatable |
+| 4 | **7 of 17 mini-problems** still `[STATEMENT]` (F4, F7, F8, F9, F12–F16) | shapes only | huge (literature-scale) | No |
+| 5 | **26 `opaque` predicates** in `Statements.lean` | placeholders | huge | No |
+| 6 | **`WireCluster` / `GapFamily`** | named `def`s, open | open | Would be a route, not the goal |
+| 7 | **Circuit model** (DAG/formula, not only trees) | formula trees only | medium | No |
+| 8 | Experiments: **toy scale only** (n ≤ 24, 3–4 vars) | by design | — | No |
+| 9 | **Doc drift** (was: `docs/*.md` quoted 30/33/36 jobs vs 43 today) | **fixed in this sweep** | — | No |
+| 10 | **No NP-hardness bridge** from this repo's `PneNP` to lean-dojo's `ClayPVersusNP` | absent | small–medium | No, but it is the honest next step |
+
+**Reading of the table.** Rows 2–10 are work: real, checkable, finite. Row 1 is the
+Millennium Prize and is not known to be reachable by any technique (the three barriers).
+A repository can close every row except the first and still be exactly where it started.
+
+### 6.4 What "test everything" proves, and what it cannot
+
+Everything that *can* pass, passes: 43 Lean targets, 3 gates, 15 assertions, 9 experiments.
+None of that is evidence for or against `P ≠ NP` — it is evidence that the scaffolding is
+sound. The only test that would matter is a closed proof of `PneNP`, `PeNP`, or `LastMile`,
+and the gate exists to make its absence checkable.
