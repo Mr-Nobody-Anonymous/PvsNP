@@ -9,3 +9,4 @@ import PvsNP.WireCluster
 import PvsNP.FormulaShare
 import PvsNP.Verdict
 import PvsNP.Missing
+import PvsNP.Regression
