@@ -82,7 +82,20 @@ three barriers, so no current artifact can be a P-vs-NP proof.
   cross-validated against the Python sweep;
 - `WireCluster`/`GapFamily` parametrized and open (`WireCluster.lean`), with a
   negative result documented in `FormulaShare.lean` (tree sharing alone does not
-  give the intended bound).
+  give the intended bound);
+- **scale-up (item 8)**: `experiments/expE_scaleup.py` re-derives the Lean
+  histogram from scratch (exact agreement, 256/256 functions) and then enumerates
+  the **four-variable** model exhaustively.  Certified: `majority4 = 7` formula
+  gates, `parity4 = 15` formula gates (first appearance in layer 15, layers
+  0–15 exhausting 65,520 of 65,536 functions), while an explicit shared wiring for
+  parity4 uses only **12 DAG nodes**.  The tree/DAG gap is therefore measurable at
+  n = 4, and `Circuits.tree_dag_gap_at_four` records it in Lean.
+
+  Scale reading: the classical asymptotic result is that parity has formula size
+  Θ(n²) (Khrapchenko 1971; exact values in Lee, *The formula size of PARITY*) but
+  circuit size O(n).  Our n = 3 and n = 4 numbers (7→12 DAG nodes, 14→15 formula
+  gates) are the first two data points of that divergence, not a proof of it —
+  and a DAG *lower* bound is still exactly what nobody has.
 
 **Honest outcome.** These are genuine finite theorems, not step-stones to an
 asymptotic lower bound.  Stage 4 delivers technique and infrastructure, not
