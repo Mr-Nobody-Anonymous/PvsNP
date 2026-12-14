@@ -75,8 +75,9 @@ def decides (tm : Machine) (L : Nat → Prop) : Prop :=
 theorem lt_two_pow_succ : ∀ n : Nat, n < 2 ^ (n + 1)
   | 0 => by decide
   | n + 1 => by
-      have h2 : 2 ^ (n + 1 + 1) = 2 ^ (n + 1) * 2 := by rw [Nat.pow_succ]
+      have ih : n < 2 ^ (n + 1) := lt_two_pow_succ n
       have hpos : 0 < 2 ^ (n + 1) := Nat.two_pow_pos (n + 1)
+      have h2 : 2 ^ (n + 1 + 1) = 2 ^ (n + 1) * 2 := by rw [Nat.pow_succ]
       rw [h2]
       omega
 

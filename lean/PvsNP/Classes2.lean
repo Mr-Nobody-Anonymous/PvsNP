@@ -115,11 +115,16 @@ theorem P_v_subset_NP_v {L : Nat → Prop} (h : InP_v L) : InNP_v L := by
   constructor
   · intro hL
     obtain ⟨j, t', hj, hcell⟩ := (hdec n).mpr hL
-    exact ⟨0, t', by rw [pairTape_zero]; exact hj, hcell⟩
+    -- certificate `0`: the verifier's tape is the decider's tape
+    have hrun : TM.runFuel ((n + 0 + 2) ^ k) tm 0 (pairTape n 0) 0 = some t' := by
+      simp only [pairTape_zero]
+      exact hj
+    exact ⟨0, t', hrun, hcell⟩
   · intro hc
     obtain ⟨c, t', ht', hcell⟩ := hc
-    rw [pairTape_zero] at ht'
-    exact (hdec n).mp ⟨t', ht', hcell⟩
+    have hrun' : TM.runFuel ((n + 0 + 2) ^ k) tm 0 (bitsOf n) 0 = some t' := by
+      simpa only [pairTape_zero] using ht'
+    exact (hdec n).mp ⟨t', hrun', hcell⟩
 
 /-! ## Consistency -/
 
@@ -150,7 +155,7 @@ theorem PneNP_v_iff_not_PeNP_v : PneNP_v ↔ ¬ PeNP_v := by
 /-- `InP_v` implies the cost-model class: the decider's acceptance relation is a
 predicate on `Nat`, and `PvsNP.InP` holds of every predicate. -/
 theorem InP_v_subset_costModel (L : Nat → Prop) : InP_v L → InP L :=
-  everything_inP L
+  fun _ => everything_inP L
 
 /-- **`P_v` does not contain the diagonal**, so it is a proper subclass of the cost
 model: `P_v ⊆ NP_v` is not the trivial collapse. -/
