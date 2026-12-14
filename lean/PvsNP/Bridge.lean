@@ -59,8 +59,10 @@ holds for all languages, then no language is `InNP` without being `InP` — the
 exact negation of `PneNP`.  So a proof of the canonical equality refutes the
 separation, as expected. -/
 theorem ofCanonical_refutes (c : Canonical) : ¬ PneNP := by
-  intro ⟨L, hNP, hP⟩
-  exact hP ((c.equality L).mp hNP)
+  rintro ⟨L, hNP, hP⟩
+  -- c.equality L : InP L ↔ InNP L, so InNP L gives InP L, contradicting hP.
+  have hP' : InP L := (c.equality L).mpr hNP
+  exact hP hP'
 
 /-- **The bridge is asymmetric, and that is the finding.**  `PeNP → Canonical`
 is a theorem here (because the model is vacuous on the P side), while
