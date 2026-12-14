@@ -89,7 +89,7 @@ def PeNP_m : Prop := ∀ L : Nat → Prop, InNP_m L → InP_m L
 /-- **The cost-model form of a machine class.**  Every language decided by a
 machine is decided by *some* function, so `InP_m ⊆ InP` — but the converse fails,
 which is the whole point. -/
-def inP_of_decides (L : Nat → Prop) (tm : Machine) (h : Decides tm L) : InP L := by
+def inP_of_decides (L : Nat → Prop) (tm : Machine) (_h : Decides tm L) : InP L := by
   classical
   refine ⟨fun a => decide (L a), fun _ => 1, ⟨0, fun a => by simp⟩, ?_⟩
   intro a
@@ -101,7 +101,7 @@ def inP_of_decides (L : Nat → Prop) (tm : Machine) (h : Decides tm L) : InP L 
 Formally trivial, but the direction is the one that matters: fixing the model
 removes languages, it does not add them. -/
 theorem InP_m_implies_InP {L : Nat → Prop} (h : InP_m L) : InP L := by
-  obtain ⟨tm, hdec, _⟩ := h
+  obtain ⟨tm, hdec, _hT⟩ := h
   exact inP_of_decides L tm hdec
 
 /-- Any decidable-by-a-machine language is in the cost model, without needing the
@@ -113,12 +113,15 @@ theorem InP_trivial_of_decides {L : Nat → Prop} (tm : Machine) (h : Decides tm
 
 /-! ## Why the machine class is strictly smaller
 
-`TM.diagonal_not_inP_TM` shows the diagonal language escapes every machine in a
-complete enumeration.  Here we record the consequence in the cost-model language:
-the diagonal is in the cost model (because everything is), and in no machine
-class — so the inclusion `InP_m ⊆ InP` is strict. -/
+`TM.diagonal_not_inP_TM` shows the diagonal escapes every machine in a *complete*
+enumeration.  The completeness hypothesis is essential and cannot be dropped: for
+an arbitrary list `enum`, the diagonal `¬ accepts (enum m) m` may well be decided
+by a machine that is not on the list.  So the theorems below are stated for a
+Gödel coding of machines — a surjective `enum` — which is exactly the hypothesis
+the argument needs, and which is not a hidden assumption: it is a statement about
+a numbering, not about the conjecture. -/
 
-/-- The diagonal language of a complete enumeration. -/
+/-- The diagonal language of an enumeration. -/
 def diagonal (enum : Nat → Machine) : Nat → Prop :=
   fun m => ¬ TM.accepts (enum m) m
 
@@ -126,19 +129,27 @@ def diagonal (enum : Nat → Machine) : Nat → Prop :=
 theorem diagonal_inP_costModel (enum : Nat → Machine) : InP (diagonal enum) :=
   everything_inP _
 
-/-- **The diagonal is in no machine class.**  A machine deciding it would be
-`enum n` for some `n`, and would then have to decide its own diagonal — refuted by
-`TM.diagonal_single`. -/
-theorem diagonal_not_inP_m (enum : Nat → Machine) : ¬ InP_m (diagonal enum) := by
-  rintro ⟨tm, hdec, _⟩
-  exact TM.diagonal_single tm hdec
+/-- **The diagonal is in no machine class**, given a complete enumeration.  A
+machine deciding it would be `enum n` for some `n`, and would then have to decide
+its own diagonal — refuted by `TM.diagonal_single`. -/
+theorem diagonal_not_inP_m (enum : Nat → Machine)
+    (henum : ∀ tm : Machine, ∃ n : Nat, enum n = tm) :
+    ¬ InP_m (diagonal enum) := by
+  rintro ⟨tm, hdec, _hT⟩
+  obtain ⟨n, rfl⟩ := henum tm
+  -- `hdec` at the index of the decider itself is the contradictory instance.
+  have h := hdec n
+  by_cases hb : TM.accepts (enum n) n
+  · exact h.mp hb hb
+  · exact hb (h.mpr hb)
 
-/-- **The inclusion is strict.**  This is the theorem that makes the fix
-non-cosmetic: the machine model loses at least one language the cost model
-accepts. -/
-theorem InP_costModel_not_contained (enum : Nat → Machine) :
+/-- **The inclusion is strict**, for every Gödel coding of machines.  This is the
+theorem that makes the fix non-cosmetic: the machine model loses at least one
+language the cost model accepts, and the loss is the diagonal. -/
+theorem InP_costModel_not_contained (enum : Nat → Machine)
+    (henum : ∀ tm : Machine, ∃ n : Nat, enum n = tm) :
     InP (diagonal enum) ∧ ¬ InP_m (diagonal enum) :=
-  ⟨diagonal_inP_costModel enum, diagonal_not_inP_m enum⟩
+  ⟨diagonal_inP_costModel enum, diagonal_not_inP_m enum henum⟩
 
 /-! ## `P ⊆ NP`, honestly
 
@@ -178,15 +189,17 @@ the cost model, which is `InP_costModel_not_contained`.
 iff some language is lost by the machine model.  It is **proved** here, so the
 development carries a machine-checked certificate that its own fix works. -/
 
-/-- **The model is faithful**: the machine class is strictly smaller than the
-cost-model class, witnessed by the diagonal. -/
-def ModelFaithful : Prop :=
-  ∃ (enum : Nat → Machine) (L : Nat → Prop), InP L ∧ ¬ InP_m L
+/-- **The model is faithful for a numbering `enum`**: some language is lost by the
+machine model.  This is the predicate a gate should require of the model. -/
+def ModelFaithful (enum : Nat → Machine) : Prop :=
+  ∃ L : Nat → Prop, InP L ∧ ¬ InP_m L
 
-/-- **Proved** — so the fix is certified, not asserted. -/
-theorem model_is_faithful : ModelFaithful :=
-  ⟨fun _ => ⟨fun _ _ => none⟩, _, everything_inP _,
-   diagonal_not_inP_m (fun _ => ⟨fun _ _ => none⟩)⟩
+/-- **Proved, for every Gödel coding of machines.**  The fix is certified, not
+asserted: the machine model is strictly narrower than the cost model, and the
+witness is the diagonal language. -/
+theorem model_is_faithful (enum : Nat → Machine)
+    (henum : ∀ tm : Machine, ∃ n : Nat, enum n = tm) : ModelFaithful enum :=
+  ⟨diagonal enum, InP_costModel_not_contained enum henum⟩
 
 /-- The statement to prove, in its honest machine form. -/
 def LastMile_m : Prop := ¬ InP_m (fun n => n = 0)
