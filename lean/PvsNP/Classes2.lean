@@ -117,10 +117,11 @@ theorem P_v_subset_NP_v {L : Nat → Prop} (h : InP_v L) : InNP_v L := by
   have hagree : TM.AgreeUpTo ((n + 0 + 2) ^ k) (certTape ((n + 0 + 2) ^ k) n 0) (bitsOf n) := by
     intro i hi
     exact certTape_below ((n + 0 + 2) ^ k) n 0 i hi
-  have hpos : 0 < (n + 0 + 2) ^ k := Nat.pos_pow_of_pos k (by omega)
+  have hpos : 0 < (n + 0 + 2) ^ k := Nat.pos_pow_of_pos (by omega : 0 < n + 0 + 2) k
+  have hle : 0 + (n + 0 + 2) ^ k ≤ (n + 0 + 2) ^ k := Nat.le_add_left _ 0
   have hsim := TM.runFuel_agree_answer ((n + 0 + 2) ^ k) tm 0 0 ((n + 0 + 2) ^ k)
     (certTape ((n + 0 + 2) ^ k) n 0) (bitsOf n)
-    hpos (Nat.le_refl _) hagree
+    hpos hle hagree
   constructor
   · intro hL
     have hacc : TM.accepts tm n := (hdec n).mpr hL
@@ -133,7 +134,8 @@ theorem P_v_subset_NP_v {L : Nat → Prop} (h : InP_v L) : InNP_v L := by
   · rintro ⟨c, t', ht', hcell⟩
     have hsim' := TM.runFuel_agree_answer ((n + c + 2) ^ k) tm 0 0 ((n + c + 2) ^ k)
       (certTape ((n + c + 2) ^ k) n c) (bitsOf n)
-      (Nat.pos_pow_of_pos k (by omega)) (Nat.le_refl _)
+      (Nat.pos_pow_of_pos (by omega : 0 < n + c + 2) k)
+      (Nat.le_add_left _ 0)
       (fun i hi => certTape_below ((n + c + 2) ^ k) n c i hi)
     obtain ⟨t'', ht'', _⟩ := hsim'.mp ⟨t', ht', hcell⟩
     exact (hdec n).mp ⟨t'', ht'', hcell⟩
@@ -182,7 +184,7 @@ theorem not_InP_v_diagonal (enum : Nat → Machine)
   · exact hb (hiff.mpr (fun hc => hb hc))
 
 #print axioms P_v_subset_NP_v
-#print axioms certTape_run
+#print axioms certTape_answer
 #print axioms PneNP_v_iff_not_PeNP_v
 
 end Classes2
