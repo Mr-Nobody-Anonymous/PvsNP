@@ -1,5 +1,6 @@
 import PvsNP.Reduction
 import PvsNP.TM
+import PvsNP.WireCluster
 
 /-!
 # PvsNP.Obstacles — the minimal step of each solution design, stated formally
