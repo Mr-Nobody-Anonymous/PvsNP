@@ -87,27 +87,35 @@ theorem not_all_languages_decided (enum : Nat → Machine) :
   · exact h.mp hb hb
   · exact hb (h.mpr hb)
 
-/-- In particular, some language is not decided by a machine at all: take the
-empty machine family `fun _ => ⟨fun _ _ => none⟩` — then the diagonal language
-`fun m => ¬ accepts _ m` is decided by no member, since every language appears
-at every index in this trivial test of the argument.  (The real content is
-`not_all_languages_decided`; this corollary states it non-vacuously for the
-constant family.) -/
-theorem exists_undecided_language :
-    ∃ L : Nat → Prop, ∀ n : Nat, ¬ decides (⟨fun _ _ => none⟩ : Machine) L := by
+/-- A single fixed machine never decides every language (same diagonal). -/
+theorem one_machine_not_universal (tm : Machine) :
+    ∃ L : Nat → Prop, ¬ decides tm L := by
+  refine ⟨fun m => ¬ accepts tm m, ?_⟩
   intro h
-  rcases h with ⟨L, hL⟩
-  have h := (not_all_languages_decided (fun _ => ⟨fun _ _ => none⟩))
-  exact h
+  have h := h 0
+  by_cases hb : accepts tm 0
+  · exact h.mp hb hb
+  · exact hb (h.mpr hb)
 
-/-- **The cost model is strictly wider than any machine model.**  Every language
-is `InP` (`Regression.everything_inP`), while no countable machine family
-decides every language.  Consequently any faithful `PneNP` statement must be
-posed over machines (or an equivalent effective model), not over `InP`. -/
-theorem costModel_is_strictly_wider (enum : Nat → Machine) :
+/-- **Diagonal escape for any enumeration that lists every machine.**  The
+diagonal language is outside `InP_TM`, for every complete enumeration. -/
+theorem diagonal_not_inP_TM (enum : Nat → Machine)
+    (henum : ∀ tm : Machine, ∃ n : Nat, enum n = tm) :
+    ¬ InP_TM (fun m => ¬ accepts (enum m) m) := by
+  rintro ⟨tm, hdec, _⟩
+  obtain ⟨n, rfl⟩ := henum tm
+  exact not_all_languages_decided enum _ hdec
+
+/-- **The cost model is strictly wider than the machine model.**  Every
+language is `InP` (`PvsNP.everything_inP`), while for any complete enumeration
+the diagonal language is not in `InP_TM`.  Hence any faithful `PneNP` must be
+posed over machines (or an equivalent effective model), not over `InP` as
+currently written. -/
+theorem costModel_is_strictly_wider (enum : Nat → Machine)
+    (henum : ∀ tm : Machine, ∃ n : Nat, enum n = tm) :
     (∀ L : Nat → Prop, InP L) ∧
-      (∃ L : Nat → Prop, ∀ n : Nat, ¬ decides (enum n) L) :=
-  ⟨fun L => everything_inP L, not_all_languages_decided enum⟩
+      ¬ InP_TM (fun m => ¬ accepts (enum m) m) :=
+  ⟨fun L => everything_inP L, diagonal_not_inP_TM enum henum⟩
 
 #print axioms not_all_languages_decided
 #print axioms costModel_is_strictly_wider
