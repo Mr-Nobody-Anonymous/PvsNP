@@ -16,4 +16,5 @@ import PvsNP.Bridge
 import PvsNP.Reduction
 import PvsNP.Obstacles
 import PvsNP.Machines
+import PvsNP.Fuel
 import PvsNP.Classes2

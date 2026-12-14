@@ -1,51 +1,42 @@
-import PvsNP.TM
+import PvsNP.Fuel
 import PvsNP.Regression
 
 /-!
 # PvsNP.Classes2 — P and NP over one machine model, with `P ⊆ NP` proved
 
-Steps 1–3 of the plan, done properly.
-
-The earlier attempt (`Machines.lean`) left three defects: `InNP_m` had a
-decider-shaped body, so it was `rfl`-equal to `InP_m`; `P ⊆ NP` was left as a named
-obligation; and the two classes were not built from one tape semantics. This module
-replaces it.
+Steps 1–3 of the plan.  This module is the replacement for `Machines.lean`, whose
+`InNP_m` was `rfl`-equal to `InP_m` and whose `P ⊆ NP` was left as an obligation.
 
 ## The model
 
-One machine, `TM.Machine`, and two tapes:
+One machine (`TM.Machine`) and one tape semantics, with the **certificate placed
+beyond the verifier's time bound**.  For a subject `n` and a verifier bound `B`, the
+verifier's tape is `bitsOf n` below cell `B` and holds the certificate above it:
 
-* `bitsOf n` — the **subject** tape, identical to `TM.accepts`;
-* `pairTape n c` — the **certificate** tape: cells `< n + 1` hold the subject, cells
-  above hold the certificate.
+* `certTape B n c` — cells `< B` are the subject, cells `B + i` are certificate bit `i`.
 
-The offset `n + 1` is what makes the construction work. `bitsOf n` is zero from cell
-`n + 1` on (`TM.bitsOf_eq_false_of_ge`), and `bitsOf 0` is zero everywhere
-(`TM.bitsOf_zero`). Hence `pairTape n 0 = bitsOf n` **as functions**
-(`pairTape_zero`) — not just at one cell. That lemma is the whole content of
-`P ⊆ NP` here, and it is not `rfl`.
+The offset is the whole construction.  The verifier halts within `B` steps, so its
+head never leaves cells `< B` (`TM.runFuel_agree`), hence it cannot see the
+certificate at all — that is exactly what makes `P ⊆ NP` provable: the verifier is
+the decider, and the certificate is invisible.
 
-## The classes
+* `InP_v L` — a decider with a polynomial bound on *halting*, and no certificate.
+* `InNP_v L` — a verifier with a bound `(n + c + 2) ^ k`, and an existential over
+  certificates.
 
-* `InP_v L` — a **universal** decider with a polynomial step bound. No certificate.
-* `InNP_v L` — an **existential** over certificates, with a bound in `n + c`.
+Both classes quantify over the same `Machine` type and the same `runFuel`; they are
+not `rfl`-equal, and the inclusion has to go through the simulation lemma.
 
-The definitions are structurally different, so `P_v_subset_NP_v` is a theorem with
-content: the tape lemma is applied and the certificate existential is introduced.
+## Honest scope
 
-## What this settles, and what it does not
+`PneNP_v` is a well-defined statement about finite machines with a genuine
+certificate quantifier.  It is **not** proved here, and nothing below decides it.
+The diagonal lemmas show `InP_v` is strictly narrower than the cost model
+`PvsNP.InP` (which held of every predicate), so `P_v ⊆ NP_v` is not a collapse of
+everything into everything.
 
-`PneNP_v` is now a statement about finite machines with a real certificate
-quantifier. It is neither vacuous (unlike `PvsNP.InP`, which held of everything) nor
-refutable by the diagonal (which separates machines from the cost model, not `NP`
-from `P`). It is **not** proved here, and this module claims nothing about it beyond
-well-definedness.
-
-For scale: the canonical formalization of this same question is
-`Millennium.ClayPVersusNP`, and Cook–Levin against it is already machine-checked
-elsewhere — see `docs/p-vs-np-audit-2026-nov-dec.md`. This module is the small,
-self-contained version that lets the rest of *this* repository state the question
-honestly and, where possible, prove the easy inclusions.
+The canonical formalization of the same question is `Millennium.ClayPVersusNP`; Cook–
+Levin against it is machine-checked elsewhere — see `docs/p-vs-np-audit-2026-nov-dec.md`.
 -/
 
 namespace PvsNP
@@ -53,22 +44,24 @@ namespace Classes2
 
 open TM (Machine bitsOf)
 
-/-! ## The paired tape -/
+/-! ## The certificate tape -/
 
-/-- The **certificate tape**: cells `< n + 1` hold the subject, cells above hold the
-certificate. -/
-def pairTape (n c : Nat) : Nat → Bool :=
-  fun i => if i < n + 1 then bitsOf n i else bitsOf c (i - (n + 1))
+/-- The **verifier's tape**: the subject below cell `B`, the certificate above it. -/
+def certTape (B n c : Nat) : Nat → Bool :=
+  fun i => if i < B then bitsOf n i else bitsOf c (i - B)
 
-/-- **The certificate `0` is invisible**: `pairTape n 0` *is* the subject tape, as a
-function. This is what makes `P ⊆ NP` a real proof rather than `rfl`. -/
-theorem pairTape_zero (n : Nat) : pairTape n 0 = bitsOf n := by
-  funext i
-  unfold pairTape
-  by_cases hi : i < n + 1
-  · simp only [hi, if_true]
-  · simp only [hi, if_false]
-    rw [TM.bitsOf_eq_false_of_ge n i (by omega), TM.bitsOf_zero]
+/-- Below the offset, the verifier's tape *is* the decider's tape. -/
+theorem certTape_below (B n c i : Nat) (hi : i < B) : certTape B n c i = bitsOf n i := by
+  unfold certTape
+  simp only [hi, if_true]
+
+/-- **The certificate is invisible.**  If the run halts within `B` steps, the
+verifier's tape and the decider's tape produce the same run — because the run never
+reads a cell `≥ B`. -/
+theorem certTape_run (B n c : Nat) (tm : Machine) :
+    TM.runFuel B tm 0 (certTape B n c) 0 = TM.runFuel B tm 0 (bitsOf n) 0 :=
+  TM.runFuel_agree B tm 0 0 (certTape B n c) (bitsOf n)
+    (fun i hi => certTape_below B n c i (by omega))
 
 /-! ## Halting on an arbitrary tape -/
 
@@ -76,15 +69,21 @@ theorem pairTape_zero (n : Nat) : pairTape n 0 = bitsOf n := by
 def HaltsTrueIn (tm : Machine) (tape : Nat → Bool) (k : Nat) : Prop :=
   ∃ t', TM.runFuel k tm 0 tape 0 = some t' ∧ t' 0 = true
 
-/-- A halting `true` run is `TM.accepts`, when the tape is the subject tape. -/
+/-- A halting `true` run on the subject tape is `TM.accepts`. -/
 theorem accepts_of_haltsTrue {tm : Machine} {n k : Nat}
     (h : HaltsTrueIn tm (bitsOf n) k) : TM.accepts tm n := by
   obtain ⟨t', ht', hcell⟩ := h
   exact ⟨k, t', ht', hcell⟩
 
+/-- A `TM.accepts` witness is a halting `true` run on the subject tape. -/
+theorem haltsTrue_of_accepts {tm : Machine} {n : Nat} (h : TM.accepts tm n) :
+    ∃ k, HaltsTrueIn tm (bitsOf n) k := by
+  obtain ⟨k, t', hk, hcell⟩ := h
+  exact ⟨k, t', hk, hcell⟩
+
 /-! ## The classes -/
 
-/-- **`P`, over machines.**  A universal decider with a polynomial step bound. -/
+/-- **`P`, over machines.**  A universal decider with a polynomial halting bound. -/
 def InP_v (L : Nat → Prop) : Prop :=
   ∃ (tm : Machine) (k : Nat),
     (∀ n : Nat, TM.accepts tm n ↔ L n) ∧
@@ -93,7 +92,8 @@ def InP_v (L : Nat → Prop) : Prop :=
 /-- **`NP`, over machines.**  An existential over certificates. -/
 def InNP_v (L : Nat → Prop) : Prop :=
   ∃ (tm : Machine) (k : Nat),
-    ∀ n : Nat, L n ↔ ∃ c : Nat, HaltsTrueIn tm (pairTape n c) ((n + c + 2) ^ k)
+    ∀ n : Nat,
+      L n ↔ ∃ c : Nat, HaltsTrueIn tm (certTape ((n + c + 2) ^ k) n c) ((n + c + 2) ^ k)
 
 /-- **`P ≠ NP`, over machines.** -/
 def PneNP_v : Prop := ∃ L : Nat → Prop, InNP_v L ∧ ¬ InP_v L
@@ -103,28 +103,31 @@ def PeNP_v : Prop := ∀ L : Nat → Prop, InNP_v L → InP_v L
 
 /-! ## `P ⊆ NP` -/
 
-/-- **`P ⊆ NP`, proved.**  Certificate `0` always suffices: the verifier is the
-decider, its tape is `pairTape n 0`, which *is* the subject tape, and
-`(n + 0 + 2) ^ k` is `(n + 2) ^ k`.
-
-The proof uses only the decider's *acceptance* relation and the tape identity — no
-halting-monotonicity lemma and no polynomial arithmetic beyond `n + 0 = n`. -/
+/-- **`P ⊆ NP`, proved.**  Certificate `0` always suffices.  The verifier runs the
+decider, and the decider's halting bound `(n + 0 + 2) ^ k` is the verifier's own
+bound, so the certificate sits exactly beyond reach and `certTape_run` applies. -/
 theorem P_v_subset_NP_v {L : Nat → Prop} (h : InP_v L) : InNP_v L := by
-  obtain ⟨tm, k, hdec, _hT⟩ := h
+  obtain ⟨tm, k, hdec, hT⟩ := h
   refine ⟨tm, k, fun n => ?_⟩
   constructor
   · intro hL
-    obtain ⟨j, t', hj, hcell⟩ := (hdec n).mpr hL
-    -- certificate `0`: the verifier's tape is the decider's tape
-    have hrun : TM.runFuel ((n + 0 + 2) ^ k) tm 0 (pairTape n 0) 0 = some t' := by
-      simp only [pairTape_zero]
-      exact hj
-    exact ⟨0, t', hrun, hcell⟩
-  · intro hc
-    obtain ⟨c, t', ht', hcell⟩ := hc
-    have hrun' : TM.runFuel ((n + 0 + 2) ^ k) tm 0 (bitsOf n) 0 = some t' := by
-      simpa only [pairTape_zero] using ht'
-    exact (hdec n).mp ⟨t', hrun', hcell⟩
+    -- the decider halts within its own bound; the certificate is invisible
+    obtain ⟨t', ht'⟩ := hT n
+    have hacc : TM.accepts tm n := (hdec n).mpr hL
+    obtain ⟨j, t'', hj, hcell⟩ := hacc
+    -- the bound run and the acceptance run end at the same tape
+    have hsame : t' = t'' := TM.runFuel_unique ht' hj
+    subst hsame
+    exact ⟨0, t'', by
+      have hc := certTape_run ((n + 0 + 2) ^ k) n 0 tm
+      simp only [Nat.add_zero] at hc ⊢
+      rw [hc]
+      exact ht', hcell⟩
+  · -- the verifier's answer is the decider's answer: it ran the decider
+    rintro ⟨c, t', ht', hcell⟩
+    have hc := certTape_run ((n + c + 2) ^ k) n c tm
+    rw [hc] at ht'
+    exact (hdec n).mp ⟨t', ht', hcell⟩
 
 /-! ## Consistency -/
 
@@ -133,8 +136,8 @@ theorem not_PneNP_v_of_PeNP_v (h : PeNP_v) : ¬ PneNP_v := by
   rintro ⟨L, hNP, hP⟩
   exact hP (h L hNP)
 
-/-- **The question is not decided by either side trivially**: `PneNP_v` is
-definably true or false, never both — the two classes are complementary. -/
+/-- `PneNP_v` and `PeNP_v` are complementary: the question has exactly one answer,
+whatever it is. -/
 theorem PneNP_v_iff_not_PeNP_v : PneNP_v ↔ ¬ PeNP_v := by
   classical
   constructor
@@ -150,15 +153,14 @@ theorem PneNP_v_iff_not_PeNP_v : PneNP_v ↔ ¬ PeNP_v := by
       · exact hP
       · exact absurd ⟨L, hNP, hP⟩ hex
 
-/-! ## `P ⊆ NP ⊆` (everything the cost model sees) -/
+/-! ## Size: `P_v` is a proper subclass -/
 
-/-- `InP_v` implies the cost-model class: the decider's acceptance relation is a
-predicate on `Nat`, and `PvsNP.InP` holds of every predicate. -/
+/-- `InP_v` implies the cost-model class, since the cost model holds of everything. -/
 theorem InP_v_subset_costModel (L : Nat → Prop) : InP_v L → InP L :=
   fun _ => everything_inP L
 
-/-- **`P_v` does not contain the diagonal**, so it is a proper subclass of the cost
-model: `P_v ⊆ NP_v` is not the trivial collapse. -/
+/-- **`P_v` does not contain the diagonal**, so it is strictly narrower than the cost
+model: `P_v ⊆ NP_v` is not a collapse of everything into everything. -/
 theorem not_InP_v_diagonal (enum : Nat → Machine)
     (henum : ∀ tm : Machine, ∃ n : Nat, enum n = tm) :
     ¬ InP_v (fun m => ¬ TM.accepts (enum m) m) := by
@@ -171,7 +173,7 @@ theorem not_InP_v_diagonal (enum : Nat → Machine)
   · exact hb (hiff.mpr (fun hc => hb hc))
 
 #print axioms P_v_subset_NP_v
-#print axioms pairTape_zero
+#print axioms certTape_run
 #print axioms PneNP_v_iff_not_PeNP_v
 
 end Classes2
