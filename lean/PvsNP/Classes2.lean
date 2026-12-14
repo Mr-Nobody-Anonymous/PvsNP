@@ -184,6 +184,29 @@ theorem not_InP_v_diagonal (enum : Nat → Machine)
   · exact hiff.mp hb hb
   · exact hb (hiff.mpr (fun hc => hb hc))
 
+/-! ## The TM-model forms of the Step-3 bridge lemmas — named obligations
+
+The cost-model facts exist (`SAT.SAT_in_NP`, `Classes.P_subset_NP`).  Their
+TM-model counterparts need a machine *compiler*: an encoding of formulas into tape
+inputs, a simulation between machines, and a cost accounting for the simulated
+steps.  None of that exists in this repository, so both are stated as **named
+obligations** — `Prop`s, assumed nowhere — which keeps the gap visible in Lean
+instead of describing it only in prose.
+-/
+
+/-- **Named obligation: `SAT ∈ NP` in the TM model.**  Given an encoding of Boolean
+formulas into tape inputs, the encoded satisfiability language is in `InNP_v`.
+**NOT PROVED.** -/
+def SAT_in_NP_TM (Enc : Nat → PvsNP.BFormula) : Prop :=
+  InNP_v (fun n => PvsNP.SAT (Enc n))
+
+/-- **Named obligation: `P` is closed under conjunction.**  A poly-time decider for
+`L₁` and one for `L₂` should give one for `L₁ ∧ L₂`; this needs a machine-composition
+constructor (run `tm₁`, remember its answer, run `tm₂`) and a polynomial bound for
+the composed run.  **NOT PROVED.** -/
+def P_closed_under_and : Prop :=
+  ∀ L₁ L₂ : Nat → Prop, InP_v L₁ → InP_v L₂ → InP_v (fun n => L₁ n ∧ L₂ n)
+
 /-! ## The last mile, in the machine model
 
 The cost-model `LastMile` (`Missing.lean`) says `SAT ∉ P` over the vacuous classes.
