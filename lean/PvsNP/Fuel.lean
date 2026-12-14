@@ -47,7 +47,7 @@ theorem agreeUpTo_of_step {K p : Nat} {t1 t2 : Nat → Bool} {b : Bool}
   simp only [AgreeUpTo] at h ⊢
   by_cases hb : i = p
   · subst hb
-    simp only [if_true]
+    simp only [ite_true]
   · simp only [hb, if_false]
     exact h i hi
 
@@ -78,11 +78,11 @@ theorem runFuel_agree_answer : ∀ (j : Nat) (tm : Machine) (s p K : Nat)
           · rintro ⟨u, h1, hu⟩
             injection h1 with h1'
             subst h1'
-            exact ⟨tape', rfl, by have h0' := h 0 h0; rw [h0']; exact hu⟩
+            exact ⟨tape', rfl, (h 0 h0).symm.trans hu⟩
           · rintro ⟨v, h1, hv⟩
             injection h1 with h1'
             subst h1'
-            exact ⟨tape, rfl, by have h0' := h 0 h0; rw [← h0']; exact hv⟩
+            exact ⟨tape, rfl, (h 0 h0).trans hv⟩
       | some sb =>
           obtain ⟨s', b⟩ := sb
           exact runFuel_agree_answer j tm s' (p + 1) K _ _ h0 (by omega)
@@ -94,14 +94,15 @@ theorem runFuel_agree_answer : ∀ (j : Nat) (tm : Machine) (s p K : Nat)
 theorem runFuel_halting_succ : ∀ (m : Nat) (tm : Machine) (s : Nat) (tape : Nat → Bool)
     (p : Nat) (t' : Nat → Bool), runFuel m tm s tape p = some t' →
     runFuel (m + 1) tm s tape p = some t'
-  | 0, _, _, _, _, _, h => by simp only [runFuel] at h
+  | 0, _, _, _, _, _, h => by simp at h
   | m + 1, tm, s, tape, p, t', h => by
-      rw [runFuel_succ_eq m tm s p tape] at h
-      rw [runFuel_succ_eq m tm s p tape]
       cases hstep : tm.next s (tape p) with
-      | none => exact h
+      | none =>
+          simp only [runFuel, hstep] at h ⊢
+          exact h
       | some sb =>
           obtain ⟨s', b⟩ := sb
+          simp only [runFuel, hstep] at h ⊢
           exact runFuel_halting_succ m tm s' (fun i => if i = p then b else tape i)
             (p + 1) t' h
 
