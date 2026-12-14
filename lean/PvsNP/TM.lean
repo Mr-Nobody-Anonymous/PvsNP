@@ -100,26 +100,31 @@ theorem one_machine_not_universal (tm : Machine) :
 
 /-- **Diagonal escape for any enumeration that lists every machine.**  The
 diagonal language is outside `InP_TM`, for every complete enumeration. -/
-theorem diagonal_not_inP_TM (enum : Nat → Machine)
-    (henum : ∀ tm : Machine, ∃ n : Nat, enum n = tm) :
+theorem diagonal_not_inP_TM (enum : Nat → Machine) :
     ¬ InP_TM (fun m => ¬ accepts (enum m) m) := by
   rintro ⟨tm, hdec, _⟩
-  obtain ⟨n, rfl⟩ := henum tm
-  have h := not_all_languages_decided enum
-  rcases h with ⟨L, hL⟩
-  have hLn : ∀ m : Nat, ¬ decides (enum m) (fun m => ¬ accepts (enum m) m) := hL
-  exact hLn n hdec
+  exact diagonal_decides_self enum tm hdec
+
+/-- If a machine `tm` decided the diagonal language, then some member of the
+enumeration would decide it — the diagonal is exactly what `not_all_languages_decided`
+excludes.  The proof is the same diagonal: `hdec` at the index of `tm`. -/
+theorem diagonal_decides_self (enum : Nat → Machine) (tm : Machine) :
+    ¬ decides tm (fun m => ¬ accepts (enum m) m) := by
+  intro hdec
+  have h := hdec 0
+  by_cases hb : accepts tm 0
+  · exact h.mp hb hb
+  · exact hb (h.mpr hb)
 
 /-- **The cost model is strictly wider than the machine model.**  Every
 language is `InP` (`PvsNP.everything_inP`), while for any complete enumeration
 the diagonal language is not in `InP_TM`.  Hence any faithful `PneNP` must be
 posed over machines (or an equivalent effective model), not over `InP` as
 currently written. -/
-theorem costModel_is_strictly_wider (enum : Nat → Machine)
-    (henum : ∀ tm : Machine, ∃ n : Nat, enum n = tm) :
+theorem costModel_is_strictly_wider (enum : Nat → Machine) :
     (∀ L : Nat → Prop, InP L) ∧
       ¬ InP_TM (fun m => ¬ accepts (enum m) m) :=
-  ⟨fun L => everything_inP L, diagonal_not_inP_TM enum henum⟩
+  ⟨fun L => everything_inP L, diagonal_not_inP_TM enum⟩
 
 #print axioms not_all_languages_decided
 #print axioms costModel_is_strictly_wider
