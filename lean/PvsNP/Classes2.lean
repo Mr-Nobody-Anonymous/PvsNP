@@ -103,31 +103,38 @@ def PeNP_v : Prop := ∀ L : Nat → Prop, InNP_v L → InP_v L
 
 /-! ## `P ⊆ NP` -/
 
-/-- **`P ⊆ NP`, proved.**  Certificate `0` always suffices.  The verifier runs the
-decider, and the decider's halting bound `(n + 0 + 2) ^ k` is the verifier's own
-bound, so the certificate sits exactly beyond reach and `certTape_run` applies. -/
+/-- **`P ⊆ NP`, proved.**  Certificate `0` always suffices.
+
+The verifier is the decider.  Its tape is `certTape B n 0` with `B = (n + 2)^k`, which
+agrees with the decider's tape `bitsOf n` on *every* cell below `B` — and the
+simulation lemma `TM.runFuel_agree_answer` says a `B`-step run reads only cells
+`< B`.  So the decider's answer is unchanged, giving both directions of the
+definition. -/
 theorem P_v_subset_NP_v {L : Nat → Prop} (h : InP_v L) : InNP_v L := by
   obtain ⟨tm, k, hdec, hT⟩ := h
   refine ⟨tm, k, fun n => ?_⟩
+  have hagree : TM.AgreeUpTo ((n + 0 + 2) ^ k) (certTape ((n + 0 + 2) ^ k) n 0) (bitsOf n) := by
+    intro i hi
+    exact certTape_below ((n + 0 + 2) ^ k) n 0 i hi
+  have hsim := TM.runFuel_agree_answer ((n + 0 + 2) ^ k) tm 0 0 ((n + 0 + 2) ^ k)
+    (certTape ((n + 0 + 2) ^ k) n 0) (bitsOf n)
+    (Nat.two_pow_pos k) (Nat.le_refl _) hagree
   constructor
   · intro hL
-    -- the decider halts within its own bound; the certificate is invisible
-    obtain ⟨t', ht'⟩ := hT n
     have hacc : TM.accepts tm n := (hdec n).mpr hL
-    obtain ⟨j, t'', hj, hcell⟩ := hacc
-    -- the bound run and the acceptance run end at the same tape
-    have hsame : t' = t'' := TM.runFuel_unique ht' hj
+    obtain ⟨j, t', hj, hcell⟩ := hacc
+    -- the decider halts within its bound, and by uniqueness of halting the tape is `t'`
+    obtain ⟨t'', ht''⟩ := hT n
+    have hsame : t'' = t' := TM.runFuel_unique ht'' hj
     subst hsame
-    exact ⟨0, t'', by
-      have hc := certTape_run ((n + 0 + 2) ^ k) n 0 tm
-      simp only [Nat.add_zero] at hc ⊢
-      rw [hc]
-      exact ht', hcell⟩
-  · -- the verifier's answer is the decider's answer: it ran the decider
-    rintro ⟨c, t', ht', hcell⟩
-    have hc := certTape_run ((n + c + 2) ^ k) n c tm
-    rw [hc] at ht'
-    exact (hdec n).mp ⟨t', ht', hcell⟩
+    exact ⟨0, t'', hsim.mpr ⟨t'', ht'', hcell⟩⟩
+  · rintro ⟨c, t', ht', hcell⟩
+    have hsim' := TM.runFuel_agree_answer ((n + c + 2) ^ k) tm 0 0 ((n + c + 2) ^ k)
+      (certTape ((n + c + 2) ^ k) n c) (bitsOf n)
+      (Nat.two_pow_pos k) (Nat.le_refl _)
+      (fun i hi => certTape_below ((n + c + 2) ^ k) n c i hi)
+    obtain ⟨t'', ht'', _⟩ := hsim'.mp ⟨t', ht', hcell⟩
+    exact (hdec n).mp ⟨t'', ht'', hcell⟩
 
 /-! ## Consistency -/
 
