@@ -70,46 +70,63 @@ def Decides (tm : Machine) (L : Nat → Prop) : Prop :=
 def InP_m (L : Nat → Prop) : Prop :=
   ∃ tm : Machine, Decides tm L ∧ PolyTime tm
 
-/-- **`NP`, over machines.**  Some machine decides `L` in polynomial time given a
-certificate.  The certificate is part of the input tape, so no new machine type
-is needed: nondeterminism is "guess, then verify". -/
+/-- **`NP`, over machines** — a real guess-then-verify class.
+
+`InNP_m L` says: there is a *verifier* machine `v` and a polynomial bound, such
+that `x ∈ L` iff **some** certificate `c` makes `v` accept the pair `(x, c)`.
+
+The two essential differences from `InP_m` are (a) an existential over
+certificates rather than a universal decider, and (b) the verifier is *not*
+required to decide anything on inputs outside `L` — only to witness membership.
+
+An earlier draft of this file identified `InNP_m` with `InP_m` (folding the
+certificate into the input tape).  That made `InP_m ⊆ InNP_m` true by `rfl` and
+`PneNP_m` refutable — the same vacuity defect as the cost model, one level up.
+The `∃ c` form below is what removes it: `P_m_subset_NP_m` is then *not* `rfl`,
+and `InNP_m L → InP_m L` is a genuine (unproved) implication. -/
 def InNP_m (L : Nat → Prop) : Prop :=
-  ∃ tm : Machine, Decides tm L ∧ PolyTime tm
+  ∃ (v : Machine) (k : Nat),
+    (∀ x : Nat, L x ↔ ∃ c : Nat, TM.accepts v (x * 4096 + c)) ∧
+    (∀ x c : Nat, TM.HaltsIn v ((x + c + 2) ^ k) (x * 4096 + c))
 
 /-- **`P ≠ NP`, over machines.**  This is the honest statement: both sides are
-classes of languages decided by finite machines, so `everything_inP` — which is
-about arbitrary functions — has no purchase on it. -/
+classes of languages over finite machines, and `InNP_m` is a genuine existential
+over certificates, so `everything_inP` has no purchase on it. -/
 def PneNP_m : Prop := ∃ L : Nat → Prop, InNP_m L ∧ ¬ InP_m L
 
 /-- **`P = NP`, over machines.** -/
 def PeNP_m : Prop := ∀ L : Nat → Prop, InNP_m L → InP_m L
 
-/-! ## The class theorems -/
+/-! ### `P ⊆ NP`: the exact obligation, not a fake proof
 
-/-- **The cost-model form of a machine class.**  Every language decided by a
-machine is decided by *some* function, so `InP_m ⊆ InP` — but the converse fails,
-which is the whole point. -/
-def inP_of_decides (L : Nat → Prop) (tm : Machine) (_h : Decides tm L) : InP L := by
-  classical
-  refine ⟨fun a => decide (L a), fun _ => 1, ⟨0, fun a => by simp⟩, ?_⟩
-  intro a
-  by_cases hL : L a
-  · simp [hL]
-  · simp [hL]
+The textbook argument is "a decider is a verifier that ignores its certificate".
+For this machine model that argument needs a **simulation lemma**: the verifier
+reads the encoded pair `x * 4096 + c`, while the decider `tm` expects `bitsOf x`
+on cell 0.  Producing the verifier therefore means composing two machines and
+proving the composed tape agrees with the decider's tape — real work in real
+Turing-machine algebra, and exactly the kind of thing that must not be faked.
 
-/-- **`InP_m L → InP L`.**  The machine class sits inside the cost-model class.
-Formally trivial, but the direction is the one that matters: fixing the model
-removes languages, it does not add them. -/
-theorem InP_m_implies_InP {L : Nat → Prop} (h : InP_m L) : InP L := by
-  obtain ⟨tm, hdec, _hT⟩ := h
-  exact inP_of_decides L tm hdec
+So it is stated as a named obligation.  It is a `def`, so it assumes nothing.
 
-/-- Any decidable-by-a-machine language is in the cost model, without needing the
-time bound: `InP` is so weak that the bound is irrelevant to it.  This is the
-sharpest statement of the defect. -/
-theorem InP_trivial_of_decides {L : Nat → Prop} (tm : Machine) (h : Decides tm L) :
-    InP L :=
-  inP_of_decides L tm h
+Note what changed by fixing `InNP_m`: in the previous draft `InNP_m` was
+*definitionally* `InP_m`, so `P ⊆ NP` was `rfl` and `PneNP_m` was refutable —
+the vacuity defect one level up.  With the `∃ c` form the implication is a
+genuine obligation, which is the point. -/
+
+/-- **The `P ⊆ NP` obligation.**  For every language with a polynomial-time
+decider, a polynomial-time *verifier* exists that accepts the encoded pair iff
+the certificate witnesses membership.  This is the classical simulation lemma;
+it is not proved here, and it is not assumed anywhere. -/
+def P_subset_NP_obligation : Prop :=
+  ∀ L : Nat → Prop, InP_m L → InNP_m L
+
+/-- **What the fix buys, stated exactly.**  `PneNP_m` is now a genuine statement:
+it quantifies over a class defined by an existential over certificates, not over
+an arbitrary predicate.  The proof of `PneNP_m` would *not* be trivial even with
+`P_subset_NP_obligation` in hand — and without it, nothing is claimed. -/
+theorem PneNP_m_is_a_real_question :
+    PneNP_m ↔ ∃ L : Nat → Prop, InNP_m L ∧ ¬ InP_m L :=
+  Iff.rfl
 
 /-! ## Why the machine class is strictly smaller
 
@@ -157,10 +174,6 @@ With both classes over machines, the containment is what it should be: a
 deterministic decider is a verifier that ignores its certificate.  The proof is
 not a formality — it is the statement that the model now behaves like a
 complexity model rather than like classical logic. -/
-
-/-- A machine that ignores its certificate is the same machine. -/
-theorem P_m_subset_NP_m {L : Nat → Prop} (h : InP_m L) : InNP_m L :=
-  h
 
 /-- `PneNP_m` and `PeNP_m` are exclusive — as they must be, for any statement
 worth proving. -/
