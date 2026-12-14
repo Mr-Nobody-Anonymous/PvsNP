@@ -208,6 +208,83 @@ theorem lastMile_v_not_diagonal_refutable (L0 : Nat → Prop) :
   intro h hEq
   exact h.2 (hEq L0 h.1)
 
+/-! ## Non-vacuity: the machine class computes something
+
+`InP_v` is not empty and not everything.  A two-state machine decides the least
+significant bit of its input, and it does so in two steps — so `InP_v` holds of a
+language that genuinely depends on the input, while `not_InP_v_diagonal` shows it
+fails of the diagonal.  Both facts together are what "a class" should mean. -/
+
+/-- A two-state machine: step 1 copies the first bit back to cell 0 and moves to
+state 1; the next step halts.  The tape after halting is `lsbUpdate tape`. -/
+def lsbMachine : Machine :=
+  ⟨fun s b => match s with
+    | 0 => some (1, b)
+    | _ => none⟩
+
+/-- The tape after `lsbMachine` halts: cell 0 keeps the input bit, the rest is
+untouched. -/
+def lsbUpdate (tape : Nat → Bool) : Nat → Bool :=
+  fun i => if i = 0 then tape 0 else tape i
+
+/-- `lsbMachine` halts at fuel 2, leaving `lsbUpdate tape`.  By `rfl`: the whole
+computation is closed-form. -/
+theorem lsb_runFuel_two (tape : Nat → Bool) :
+    TM.runFuel 2 lsbMachine 0 tape 0 = some (lsbUpdate tape) := rfl
+
+/-- One step is not enough: with fuel 1 the machine has not halted yet. -/
+theorem lsb_runFuel_one (tape : Nat → Bool) :
+    TM.runFuel 1 lsbMachine 0 tape 0 = none := rfl
+
+/-- Once it has halted, every larger fuel reports the same tape. -/
+theorem lsb_runFuel_ge_two (tape : Nat → Bool) (j : Nat) :
+    TM.runFuel (2 + j) lsbMachine 0 tape 0 = some (lsbUpdate tape) :=
+  TM.runFuel_halting_mono (lsb_runFuel_two tape) j
+
+/-- **The language of `lsbMachine` is the least significant bit.** -/
+theorem lsb_accepts (n : Nat) :
+    TM.accepts lsbMachine n ↔ bitsOf n 0 = true := by
+  constructor
+  · rintro ⟨k, t', hk, hcell⟩
+    match k with
+    | 0 =>
+        simp only [TM.runFuel] at hk
+        exact absurd hk (by simp)
+    | 1 =>
+        rw [lsb_runFuel_one] at hk
+        exact absurd hk (by simp)
+    | j + 2 =>
+        rw [lsb_runFuel_ge_two (bitsOf n) j] at hk
+        have ht' : t' = lsbUpdate (bitsOf n) := Option.some.inj hk
+        rw [ht'] at hcell
+        simpa [lsbUpdate] using hcell
+  · intro hb
+    exact ⟨2, lsbUpdate (bitsOf n), lsb_runFuel_two (bitsOf n), hb⟩
+
+/-- **`lsbMachine` runs in polynomial time**: two steps, so bound `(n + 2) ^ 1`. -/
+theorem lsb_polyTime : TM.PolyTime lsbMachine := by
+  refine ⟨1, fun n => ⟨lsbUpdate (bitsOf n), ?_⟩⟩
+  have heq : (n + 2) ^ 1 = 2 + n := by rw [Nat.pow_one, Nat.add_comm]
+  rw [heq]
+  exact lsb_runFuel_ge_two (bitsOf n) n
+
+/-- **`InP_v` is inhabited**, by a real machine deciding a real language. -/
+theorem InP_v_lsb : InP_v (fun n => bitsOf n 0 = true) :=
+  ⟨lsbMachine, 1, lsb_accepts, lsb_polyTime⟩
+
+/-- Hence so is `InNP_v`: the two classes are not empty, and `P_v ⊆ NP_v` is a
+containment of non-empty classes. -/
+theorem InNP_v_lsb : InNP_v (fun n => bitsOf n 0 = true) :=
+  P_v_subset_NP_v InP_v_lsb
+
+/-- **The classes differ on the diagonal**: there is a language in no `InP_v`, so
+`InP_v` is a proper part of the cost model *and* `InP_v` is inhabited.  Together
+with `InP_v_lsb` this is the non-vacuity certificate. -/
+theorem InP_v_nontrivial (enum : Nat → Machine)
+    (henum : ∀ tm : Machine, ∃ n : Nat, enum n = tm) :
+    (∃ L : Nat → Prop, InP_v L) ∧ (∃ L : Nat → Prop, ¬ InP_v L) :=
+  ⟨⟨_, InP_v_lsb⟩, ⟨_, not_InP_v_diagonal enum henum⟩⟩
+
 /-! ## Bridge: machine classes vs. the cost model
 
 `PvsNP.PneNP`/`PeNP` are stated over the cost model, which holds `InP` of *every*
