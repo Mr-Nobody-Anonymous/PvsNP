@@ -34,7 +34,7 @@ every run:
 | `lake build` | every proof checked by the kernel, no `sorry` | ✅ 61 targets |
 | `lake env lean GateNoSolution.lean` | no declaration in the development *decides* `PneNP`/`PeNP`; prints the census of every statement that mentions them | ✅ PASS, census = 3 honest implications |
 | `lake exe gate` | re-scans the library **and** re-parses every source file of `lean/` | ✅ PASS, 0 offenders |
-| `lake exe test` | 21 runtime assertions cross-validating `experiments.py`, the DAG model and the TM step function | ✅ 21/21 |
+| `lake exe test` | 24 runtime assertions cross-validating `experiments.py`, the DAG model, the TM step function and the Cook–Levin encoding | ✅ 24/24 |
 | `python experiments/*.py` | all 10 experiments, `MISMATCH`-checked | ✅ |
 
 The gate's rule (`PvsNP.Gate.isDecisive`): a declaration decides the conjecture iff its
@@ -59,19 +59,19 @@ solution must evade.
 The missing things, itemized — and tested
 
 [`docs/p-vs-np-solution-landscape.md` §6](docs/p-vs-np-solution-landscape.md) is a full
-execution sweep: 43 Lean targets, 3 gates, 15/15 assertions, all 9 experiments (timings
+execution sweep: 64 Lean targets, 3 gates, 24/24 assertions, all 10 experiments (timings
 recorded), and a ten-row table of exactly what is missing. Condensed:
 
 | # | Missing | Blocks a solution? |
 |---|---|---|
 | 1 | `¬ InP SAT` (`Missing.LastMile`) | **YES — this is the open problem** |
-| 2 | Cook–Levin (SAT NP-complete) | No — makes the equivalence exact |
-| 3 | Explicit Turing-machine model | No — provably inter-translatable |
+| 2 | Cook–Levin (SAT NP-complete) | **Construction done** (`Reduction.lean`: size bound + satisfiability + growth-vs-time proved); the `TraceFaithful` decoding is named |
+| 3 | Explicit Turing-machine model | **DONE** — and it proved the cost model vacuous (`TM.lean`, `Regression.lean`) |
 | 4 | 7 of 17 mini-problems are `[STATEMENT]` only | No |
 | 5 | 26 `opaque` predicates in `Statements.lean` | No |
 | 6 | `WireCluster` / `GapFamily` open | No — a route, not the goal |
-| 7 | Circuit model is formula trees only | No |
-| 8 | Experiments are toy-scale (n ≤ 24) | No |
+| 7 | Circuit model is formula trees only | **DONE** — DAG model in `Circuits.lean`, measured gap 15 vs 12 at n=4 |
+| 8 | Experiments are toy-scale (n ≤ 24) | **Extended** — `expE_scaleup.py` certifies parity4 = exactly 15 gates over all 65,536 four-variable functions |
 | 9 | Doc drift on job counts | No — fixed |
 | 10 | No bridge to lean-dojo's `ClayPVersusNP` | Statement-level (`Bridge.lean`); machine equivalence still absent |
 

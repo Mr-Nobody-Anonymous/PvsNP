@@ -40,6 +40,14 @@ def checks : List (String × Bool) :=
       Circuits.nodeCount parityW <= parityW.size),
     ("measured tree/DAG gap at n=4: 12 DAG nodes vs 15 formula gates",
       Circuits.parityDagSize 4 == 12 && Circuits.parityFormulaSize 4 == 15),
+    -- Reduction (Cook-Levin, redesigned): the encoding is concrete and bounded
+    ("Cook-Levin: a transition clause has exactly 4 nodes",
+      (Reduction.tClause 0 0 0).size == 4),
+    ("Cook-Levin: trace variable index grows with the step number",
+      Reduction.traceIdx 2 0 > Reduction.traceIdx 1 0 &&
+      Reduction.traceIdx 1 0 > Reduction.traceIdx 0 0),
+    ("Cook-Levin: the all-true assignment satisfies a transition clause",
+      (Reduction.tClause 0 1 2).eval (fun _ => true) == true),
     -- TM model (item 3): the machine's step function is really executed
     ("TM runFuel: a machine that stops immediately halted in 1 step",
       (TM.runFuel 1 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 5) 0).isSome),
