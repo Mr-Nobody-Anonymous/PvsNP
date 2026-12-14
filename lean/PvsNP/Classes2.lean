@@ -53,15 +53,16 @@ def certTape (B n c : Nat) : Nat → Bool :=
 /-- Below the offset, the verifier's tape *is* the decider's tape. -/
 theorem certTape_below (B n c i : Nat) (hi : i < B) : certTape B n c i = bitsOf n i := by
   unfold certTape
-  simp only [hi, if_true]
+  simp only [hi, ite_true]
 
 /-- **The certificate is invisible.**  If the run halts within `B` steps, the
-verifier's tape and the decider's tape produce the same run — because the run never
-reads a cell `≥ B`. -/
-theorem certTape_run (B n c : Nat) (tm : Machine) :
-    TM.runFuel B tm 0 (certTape B n c) 0 = TM.runFuel B tm 0 (bitsOf n) 0 :=
-  TM.runFuel_agree B tm 0 0 (certTape B n c) (bitsOf n)
-    (fun i hi => certTape_below B n c i (by omega))
+verifier's tape and the decider's tape produce the same *answer* — because the run
+never reads a cell `≥ B` (`TM.runFuel_agree_answer`). -/
+theorem certTape_answer (B n c : Nat) (tm : Machine) (hB : 0 < B) :
+    (∃ u, TM.runFuel B tm 0 (certTape B n c) 0 = some u ∧ u 0 = true) ↔
+      (∃ v, TM.runFuel B tm 0 (bitsOf n) 0 = some v ∧ v 0 = true) :=
+  TM.runFuel_agree_answer B tm 0 0 B (certTape B n c) (bitsOf n) hB
+    (by omega) (fun i hi => certTape_below B n c i hi)
 
 /-! ## Halting on an arbitrary tape -/
 
@@ -116,9 +117,10 @@ theorem P_v_subset_NP_v {L : Nat → Prop} (h : InP_v L) : InNP_v L := by
   have hagree : TM.AgreeUpTo ((n + 0 + 2) ^ k) (certTape ((n + 0 + 2) ^ k) n 0) (bitsOf n) := by
     intro i hi
     exact certTape_below ((n + 0 + 2) ^ k) n 0 i hi
+  have hpos : 0 < (n + 0 + 2) ^ k := Nat.pos_pow_of_pos k (by omega)
   have hsim := TM.runFuel_agree_answer ((n + 0 + 2) ^ k) tm 0 0 ((n + 0 + 2) ^ k)
     (certTape ((n + 0 + 2) ^ k) n 0) (bitsOf n)
-    (Nat.two_pow_pos k) (Nat.le_refl _) hagree
+    hpos (Nat.le_refl _) hagree
   constructor
   · intro hL
     have hacc : TM.accepts tm n := (hdec n).mpr hL
@@ -131,7 +133,7 @@ theorem P_v_subset_NP_v {L : Nat → Prop} (h : InP_v L) : InNP_v L := by
   · rintro ⟨c, t', ht', hcell⟩
     have hsim' := TM.runFuel_agree_answer ((n + c + 2) ^ k) tm 0 0 ((n + c + 2) ^ k)
       (certTape ((n + c + 2) ^ k) n c) (bitsOf n)
-      (Nat.two_pow_pos k) (Nat.le_refl _)
+      (Nat.pos_pow_of_pos k (by omega)) (Nat.le_refl _)
       (fun i hi => certTape_below ((n + c + 2) ^ k) n c i hi)
     obtain ⟨t'', ht'', _⟩ := hsim'.mp ⟨t', ht', hcell⟩
     exact (hdec n).mp ⟨t'', ht'', hcell⟩
