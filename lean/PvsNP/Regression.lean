@@ -28,8 +28,9 @@ namespace PvsNP
 /-- **The cost model alone cannot separate P from NP.**  Every predicate on `Nat`
 admits a decider (a total function `Nat → Bool`), and nothing in `InP` asks that
 the decider be computable, so every language is `InP`. -/
-theorem everything_inP (L : Nat → Prop) : InP L := by
-  refine ⟨fun n => decide (L n), fun _ => 1, ⟨0, fun a => by simp⟩, ?_⟩
+theorem everything_inP {α : Type} [Sized α] (L : α → Prop) : InP L := by
+  classical
+  refine ⟨fun a => decide (L a), fun _ => 1, ⟨0, fun a => by simp⟩, ?_⟩
   intro a
   exact decide_eq_true_eq
 
