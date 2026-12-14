@@ -104,7 +104,11 @@ def PeNP_v : Prop := ∀ L : Nat → Prop, InNP_v L → InP_v L
 /-! ## `P ⊆ NP` -/
 
 /-- **`P ⊆ NP`, proved.**  Certificate `0` always suffices: the verifier is the
-decider, and its tape is `pairTape n 0`, which *is* the subject tape. -/
+decider, its tape is `pairTape n 0`, which *is* the subject tape, and
+`(n + 0 + 2) ^ k` is `(n + 2) ^ k`.
+
+The proof uses only the decider's *acceptance* relation and the tape identity — no
+halting-monotonicity lemma and no polynomial arithmetic beyond `n + 0 = n`. -/
 theorem P_v_subset_NP_v {L : Nat → Prop} (h : InP_v L) : InNP_v L := by
   obtain ⟨tm, k, hdec, _hT⟩ := h
   refine ⟨tm, k, fun n => ?_⟩
@@ -114,9 +118,7 @@ theorem P_v_subset_NP_v {L : Nat → Prop} (h : InP_v L) : InNP_v L := by
     exact ⟨0, t', by rw [pairTape_zero]; exact hj, hcell⟩
   · intro hc
     obtain ⟨c, t', ht', hcell⟩ := hc
-    -- with certificate `0` the verifier's tape is the decider's tape
-    have ht0 : pairTape n 0 = bitsOf n := pairTape_zero n
-    rw [ht0] at ht'
+    rw [pairTape_zero] at ht'
     exact (hdec n).mp ⟨t', ht', hcell⟩
 
 /-! ## Consistency -/
