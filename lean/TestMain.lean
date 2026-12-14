@@ -40,9 +40,9 @@ def checks : List (String × Bool) :=
       Circuits.nodeCount parityW <= parityW.size),
     -- TM model (item 3): the machine's step function is really executed
     ("TM runFuel: a machine that stops immediately halted in 1 step",
-      (TM.runFuel 1 ⟨fun _ _ => none⟩ 0 TM.bitsOf 0 0).isSome),
+      (TM.runFuel 1 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 5) 0 0).isSome),
     ("TM runFuel: zero fuel never halts",
-      (TM.runFuel 0 ⟨fun _ _ => none⟩ 0 TM.bitsOf 0 0).isNone),
+      (TM.runFuel 0 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 5) 0 0).isNone),
     ("TM bitsOf: LSB of 5 is 1 and of 4 is 0",
       TM.bitsOf 5 0 == true && TM.bitsOf 4 0 == false),
     ("TM bitsOf: bit 1 of 5 is 0, of 2 is 1",
