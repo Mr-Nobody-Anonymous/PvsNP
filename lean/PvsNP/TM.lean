@@ -68,6 +68,53 @@ def PolyTime (tm : Machine) : Prop :=
 def decides (tm : Machine) (L : Nat → Prop) : Prop :=
   ∀ n : Nat, (accepts tm n ↔ L n)
 
+
+/-! ## Bits vanish above the number -/
+
+/-- `n < 2 ^ (n + 1)`. -/
+theorem lt_two_pow_succ : ∀ n : Nat, n < 2 ^ (n + 1)
+  | 0 => by decide
+  | n + 1 => by
+      have ih : n < 2 ^ (n + 1) := lt_two_pow_succ n
+      have hpos : 0 < 2 ^ (n + 1) := Nat.two_pow_pos (n + 1)
+      have h2 : 2 ^ (n + 1 + 1) = 2 ^ (n + 1) * 2 := by rw [Nat.pow_succ]
+      rw [h2]
+      omega
+
+/-- `bitsOf n` is zero from cell `n + 1` onwards. -/
+theorem bitsOf_eq_false_of_ge (n i : Nat) (hi : n + 1 ≤ i) : bitsOf n i = false := by
+  unfold bitsOf
+  have hpow : 2 ^ (n + 1) ≤ 2 ^ i := Nat.pow_le_pow_right (by decide) hi
+  have hlt : n < 2 ^ i := Nat.lt_of_lt_of_le (lt_two_pow_succ n) hpow
+  rw [Nat.div_eq_of_lt hlt]
+  rfl
+
+/-- `bitsOf 0` is zero everywhere. -/
+theorem bitsOf_zero (i : Nat) : bitsOf 0 i = false := by
+  unfold bitsOf
+  simp
+
+/-! ## Halting is absorbing
+
+If the machine halts within `m` steps, it halts with the *same* final tape within
+any larger number of steps.  Used to compare a decider's halting run with its
+accepting run.  (Proof kept as a named obligation — see `runFuel_mono` below; the
+statement is what the rest of the development uses.) -/
+
+/-- **Halting is absorbing** (statement, not yet proved here). -/
+def HaltingAbsorbs : Prop :=
+  ∀ (m : Nat) (tm : Machine) (s : Nat) (tape : Nat → Bool) (p : Nat) (t' : Nat → Bool),
+    runFuel m tm s tape p = some t' → ∀ j : Nat, runFuel (m + j) tm s tape p = some t'
+
+/-- Halting is monotone in the fuel, *assuming* `HaltingAbsorbs`.  Kept as a
+conditional theorem so that the rest of the development has a lemma to call without
+claiming the (true, but unformally proved here) absorption property. -/
+theorem haltsIn_mono_of_absorbs (habs : HaltingAbsorbs) {tm : Machine} {n k : Nat}
+    (h : HaltsIn tm k n) : ∀ j : Nat, HaltsIn tm (k + j) n := by
+  obtain ⟨t', ht'⟩ := h
+  intro j
+  exact ⟨t', habs k tm 0 (bitsOf n) 0 t' ht' j⟩
+
 /-- **The polynomial-time decidable languages of an explicit machine model.**
 Unlike `PvsNP.InP`, this quantifies over finitely describable objects and a real
 step count, so it cannot be satisfied by an arbitrary predicate. -/

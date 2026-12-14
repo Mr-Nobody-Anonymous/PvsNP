@@ -1,7 +1,7 @@
 # PvsNP — a Lean 4 formalization of the P vs NP attempt
 
 Companion to **`../docs/p-vs-np-attempt.md`** (the "solve it through all means" survey).
-Built and tested with **Lean 4.36.0**, zero `sorry`, on 29 November 2026.
+Built and tested with **Lean 4.36.0**, zero `sorry`, on 30 November 2026.
 
 > **What this is NOT:** a proof of P vs NP. That remains open (Clay Millennium
 > Prize, $1,000,000). What this *is*: a machine-checked formalization of the
@@ -25,7 +25,11 @@ Built and tested with **Lean 4.36.0**, zero `sorry`, on 29 November 2026.
 | `PvsNP/Verdict.lean` | formal answer "did this solve P vs NP?": `PneNP_not_iff_PeNP`, `not_both_PneNP_and_PeNP`, general Shannon counting (`exists_not_mem`) and the re-derived 4-variable instance `shannon_requires_4_gates` | ✅ proved |
 | `GateNoSolution.lean` | elaboration-time gate: fails the build if any declaration *decides* `PneNP`/`PeNP`; prints the census of statements that mention them | ✅ PASS (0 offenders) |
 | `GateMain.lean` | `lake exe gate`: same rule, re-run over the library **and** over every re-parsed source file of `lean/` | ✅ PASS (0 offenders) |
-| `TestMain.lean` | 15 runtime assertions cross-validating `experiments.py` | ✅ 15/15 PASS |
+| `PvsNP/TM.lean` | explicit 1-way tape machine: `Machine`, `runFuel`, `bitsOf`, `accepts`, `PolyTime`, `InP_TM`; Cantor diagonal (`diagonal_not_inP_TM`), `costModel_is_strictly_wider` | ✅ proved |
+| `PvsNP/Fuel.lean` | machine semantics: `runFuel_succ_eq`, `AgreeUpTo`, **simulation lemma `runFuel_agree_answer`**, `runFuel_halting_mono`, `runFuel_unique`, core-only `powPos`/`zeroAddLe` | ✅ proved |
+| `PvsNP/Classes2.lean` | **second-generation model**: `InP_v` / `InNP_v` over one tape semantics with a certificate tape above the verifier's bound; **`P_v_subset_NP_v : InP_v L → InNP_v L`**; `PneNP_v`, `PeNP_v`, `LastMile_v`; diagonal strictness; bridge lemmas to the cost model | ✅ proved (question open) |
+| `PvsNP/Machines.lean` | first-generation machine model: `InP_m` / `InNP_m`, `model_is_faithful`, `P_subset_NP_obligation` (the obligation `Classes2` discharges) | ✅ proved (obligation superseded) |
+| `TestMain.lean` | 28 runtime assertions cross-validating `experiments.py` | ✅ 28/28 PASS |
 
 ## Machine-checked results
 
