@@ -48,7 +48,7 @@ theorem agreeUpTo_of_step {K p : Nat} {t1 t2 : Nat → Bool} {b : Bool}
   by_cases hb : i = p
   · subst hb
     simp only [ite_true]
-  · simp only [hb, if_false]
+  · simp only [hb, ite_false]
     exact h i hi
 
 /-! ## The simulation lemma -/
@@ -94,7 +94,7 @@ theorem runFuel_agree_answer : ∀ (j : Nat) (tm : Machine) (s p K : Nat)
 theorem runFuel_halting_succ : ∀ (m : Nat) (tm : Machine) (s : Nat) (tape : Nat → Bool)
     (p : Nat) (t' : Nat → Bool), runFuel m tm s tape p = some t' →
     runFuel (m + 1) tm s tape p = some t'
-  | 0, _, _, _, _, _, h => by simp at h
+  | 0, _, _, _, _, _, h => by cases h
   | m + 1, tm, s, tape, p, t', h => by
       cases hstep : tm.next s (tape p) with
       | none =>
