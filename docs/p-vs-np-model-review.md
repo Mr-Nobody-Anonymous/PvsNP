@@ -167,3 +167,31 @@ correctness proof. The full pinned Lean 4.36.0 build, gate, and tests passed in
 [CI run 49611584439](https://github.com/Mr-Nobody-Anonymous/PvsNP/actions/runs/49611584439)
 on commit `901007d`; the new proof was not checked against an established
 complexity model. The gate's census remains 17.
+
+### Arbitrary-step semantic reference
+
+`PvsNP/Simulator.lean` factors the prototype's transition operation into
+`step` and an iterative `simulate`. The theorem `simulate_eq_run` uses induction
+on fuel to prove equality with the existing `run` for *every* machine, state,
+tape, and fuel, including timeout. `referenceVerifier_correct` composes this
+with the pair-decoding theorem: on a canonical pair its answer, rejection, or
+timeout equals the original machine's for every certificate and every fuel.
+`certificate_irrelevant` states the same certificate independence directly.
+
+This is a **semantic reference specification**, not the requested finite-table
+compiler. The simulator executes the original transition function via Lean's
+`step`; the wrapper uses Lean's `decodePair` and constructs a new tape. Neither
+has been compiled to a finite-table machine or assigned a verified preprocessing
+cost. Equality in the semantic fuel parameter is not a polynomial-overhead
+proof for a physical verifier. Constructing that compiler, proving its initial
+configuration and per-step simulation invariant, and accounting for decoding,
+tape access, and program-size constants remain open. Hence the conditional
+`P_subset_NP_of_compiler` remains conditional and there is still no bridge to
+standard complexity classes or valid SAT reduction.
+
+Python tests compare two independently structured interpreters on 400 seeded
+random finite tables, fuels 0–15, and varying subjects and certificates. Such
+examples are regression tests, not proofs about Lean or about all machines.
+The pinned Lean 4.36.0 full build and gate passed for the simulator in
+[CI run 49614090669](https://github.com/Mr-Nobody-Anonymous/PvsNP/actions/runs/49614090669)
+on commit `51146e9`; the gate census was 17.
