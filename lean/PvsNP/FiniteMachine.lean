@@ -318,6 +318,42 @@ theorem compileOneRight_correct (blank zero one separator : Bool)
         simp [runInput, pairInput, bitSymbol, Tape.ofInput, Tape.write, Tape.shift,
           run, compileOneRight, oneRightDecider, Machine.lookup, Row.lookup]
 
+/-- Every decider in the one-right family halts in two transitions. -/
+theorem oneRightDecider_halts (blank zero one separator : Bool) (x : List Bool) :
+    ∃ b, runInput (oneRightDecider blank zero one separator) 2
+      (x.map bitSymbol) = some b := by
+  cases x with
+  | nil => exact ⟨blank, rfl⟩
+  | cons first rest =>
+    cases first <;> cases rest with
+    | nil => exact ⟨blank, rfl⟩
+    | cons second tail =>
+      cases second with
+      | false => exact ⟨zero, rfl⟩
+      | true => exact ⟨one, rfl⟩
+
+/-- The language of each one-right decider is in the prototype NP: the
+verifier has a linear fuel bound and uses the empty certificate. This is a
+restricted sanity check and not the general inclusion theorem. -/
+theorem oneRightDecider_inNP (blank zero one separator : Bool) :
+    InNP (fun x => runInput (oneRightDecider blank zero one separator) 2
+      (x.map bitSymbol) = some true) := by
+  refine ⟨compileOneRight blank zero one, 1, ?_, ?_⟩
+  · intro x c
+    obtain ⟨b, hb⟩ := oneRightDecider_halts blank zero one separator x
+    refine ⟨b, ?_⟩
+    simpa only [Nat.pow_one, Nat.zero_add,
+      compileOneRight_correct blank zero one separator x c (x.length + c.length) 0] using hb
+  · intro x
+    constructor
+    · intro h
+      refine ⟨[], by simp, ?_⟩
+      simpa only [Nat.pow_one, Nat.zero_add, List.length_nil, Nat.add_zero,
+        compileOneRight_correct blank zero one separator x [] x.length 0] using h
+    · rintro ⟨c, _, h⟩
+      simpa only [Nat.pow_one, Nat.zero_add,
+        compileOneRight_correct blank zero one separator x c (x.length + c.length) 0] using h
+
 /-- The missing compiler obligation: turn any total bounded decider into a
 verifier that ignores the certificate, preserving its answer on every pair.
 This is a proposition, not an axiom or a completed machine construction. -/
