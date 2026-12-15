@@ -2,7 +2,7 @@ import itertools
 import unittest
 from experiments.finite_machine import (Symbol as S, Halt, Move, pair_input,
                                         decode_pair, run, compile_initial_halt,
-                                        compile_one_right)
+                                        compile_one_right, reference_verifier)
 
 
 class FiniteMachineTests(unittest.TestCase):
@@ -68,6 +68,30 @@ class FiniteMachineTests(unittest.TestCase):
                     self.assertEqual(run(verifier, pair_input(x, c), 5), expected)
         with self.assertRaises(ValueError):
             compile_one_right([[Halt(False)] * 4, [Halt(True)] * 4])
+
+    def test_general_reference_simulator_random_programs(self):
+        import random
+        rng = random.Random(417)
+        for _ in range(400):
+            rows = []
+            for state in range(rng.randrange(0, 5)):
+                row = []
+                for symbol in S:
+                    if rng.randrange(4) == 0:
+                        row.append(Halt(bool(rng.randrange(2))))
+                    else:
+                        row.append(Move(rng.randrange(6), rng.choice(list(S)),
+                                        rng.choice((-1, 0, 1))))
+                rows.append(row)
+            x = [bool(rng.randrange(2)) for _ in range(rng.randrange(7))]
+            c = [bool(rng.randrange(2)) for _ in range(rng.randrange(9))]
+            symbols = [S.ONE if b else S.ZERO for b in x]
+            for fuel in range(16):
+                answer, steps = reference_verifier(rows, pair_input(x, c), fuel)
+                self.assertEqual(answer, run(rows, symbols, fuel))
+                self.assertLessEqual(steps, fuel)
+                other, other_steps = reference_verifier(rows, pair_input(x, []), fuel)
+                self.assertEqual((answer, steps), (other, other_steps))
 
     def test_halt_and_timeout_are_distinct(self):
         loop = [[Move(0, s, 0) for s in S]]

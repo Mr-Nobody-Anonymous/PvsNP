@@ -86,3 +86,24 @@ def run(rows, input_symbols, fuel):
         tape[head] = action.write
         state, head = action.state, head + action.direction
     return None
+
+
+def reference_verifier(rows, encoded_pair, fuel):
+    """Semantic reference, not a compiled finite-table verifier.
+
+    Decode the entire canonical pair, then execute a separate step loop on the
+    subject alone. Return the answer and the number of simulated transitions.
+    """
+    if fuel < 0:
+        raise ValueError('negative fuel')
+    subject, _certificate = decode_pair(encoded_pair)
+    tape = {i: Symbol.ONE if bit else Symbol.ZERO for i, bit in enumerate(subject)}
+    head = state = 0
+    for steps in range(1, fuel + 1):
+        symbol = tape.get(head, Symbol.BLANK)
+        action = rows[state][symbol] if state < len(rows) else Halt(False)
+        if isinstance(action, Halt):
+            return action.answer, steps
+        tape[head] = action.write
+        state, head = action.state, head + action.direction
+    return None, fuel

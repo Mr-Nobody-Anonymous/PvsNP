@@ -20,3 +20,4 @@ import PvsNP.Fuel
 import PvsNP.Classes2
 
 import PvsNP.FiniteMachine
+import PvsNP.Simulator
