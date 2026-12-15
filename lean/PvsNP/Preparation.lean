@@ -172,4 +172,67 @@ theorem restore_one (m : Machine) (left right : List Symbol) :
     advance 1 (compile m) 8 ⟨left, .separator, right⟩ =
       some (offset, ⟨left, .one, right⟩) := rfl
 
+/-- The three possible canonical starting symbols install the marker and
+enter the appropriate scan or erase state. -/
+theorem start_empty (m : Machine) (suffix : List Symbol) :
+    advance 1 (compile m) 0 (Tape.ofInput (.separator :: suffix)) =
+      some (3, tapeFrom [.separator] suffix) := by
+  cases suffix <;> rfl
+
+theorem start_zero (m : Machine) (suffix : List Symbol) :
+    advance 1 (compile m) 0 (Tape.ofInput (.zero :: suffix)) =
+      some (1, tapeFrom [.separator] suffix) := by
+  cases suffix <;> rfl
+
+theorem start_one (m : Machine) (suffix : List Symbol) :
+    advance 1 (compile m) 0 (Tape.ofInput (.one :: suffix)) =
+      some (2, tapeFrom [.separator] suffix) := by
+  cases suffix <;> rfl
+
+/-- The scanner erases the delimiter and starts erasing the certificate. -/
+theorem separator_after_zero (m : Machine) (left suffix : List Symbol) :
+    advance 1 (compile m) 1 ⟨left, .separator, suffix⟩ =
+      some (4, tapeFrom (.blank :: left) suffix) := by
+  cases suffix <;> rfl
+
+theorem separator_after_one (m : Machine) (left suffix : List Symbol) :
+    advance 1 (compile m) 2 ⟨left, .separator, suffix⟩ =
+      some (5, tapeFrom (.blank :: left) suffix) := by
+  cases suffix <;> rfl
+
+/-- Once certificate erasure reaches blank, the three erase states turn the
+head left and enter the corresponding rewind state. -/
+theorem turn_empty (m : Machine) (left right : List Symbol) :
+    advance 1 (compile m) 3 ⟨left, .blank, right⟩ =
+      some (6, tapeFromLeft left (.blank :: right)) := by
+  cases left <;> rfl
+
+theorem turn_zero (m : Machine) (left right : List Symbol) :
+    advance 1 (compile m) 4 ⟨left, .blank, right⟩ =
+      some (7, tapeFromLeft left (.blank :: right)) := by
+  cases left <;> rfl
+
+theorem turn_one (m : Machine) (left right : List Symbol) :
+    advance 1 (compile m) 5 ⟨left, .blank, right⟩ =
+      some (8, tapeFromLeft left (.blank :: right)) := by
+  cases left <;> rfl
+
+/-- If the prelude is shown to reach the relocated state on an equivalent tape
+within the candidate fuel, then the compiled verifier agrees with the source.
+The two premises are still the unproved whole-prelude invariant. -/
+theorem compiler_correct_of_preparation (m : Machine) (x c : List Bool)
+    (fuel : Nat) (prepared : Tape)
+    (hprep : advance (preparationFuel x c) (compile m) 0
+      (Tape.ofInput (pairInput x c)) = some (offset, prepared))
+    (heq : TapeEq prepared (Tape.ofInput (x.map bitSymbol))) :
+    runInput (compile m) (preparationFuel x c + fuel) (pairInput x c) =
+      runInput m fuel (x.map bitSymbol) := by
+  unfold runInput
+  calc
+    run (preparationFuel x c + fuel) (compile m) 0 (Tape.ofInput (pairInput x c)) =
+        run fuel (compile m) offset prepared :=
+      run_after_advance (compile m) _ fuel 0 offset _ prepared hprep
+    _ = run fuel m 0 (Tape.ofInput (x.map bitSymbol)) := by
+      simpa using compile_run_equivalent m fuel 0 prepared (Tape.ofInput (x.map bitSymbol)) heq
+
 end PvsNP.FiniteMachine.Preparation
