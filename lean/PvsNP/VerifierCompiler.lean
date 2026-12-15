@@ -1,4 +1,5 @@
 import PvsNP.FiniteMachine
+import PvsNP.TapeEquivalence
 
 /-!
 # Experimental finite-table verifier compiler
@@ -90,6 +91,14 @@ out. This does not prove the prelude produces the required tape. -/
 theorem compile_run_relocated (m : Machine) (fuel state : Nat) (tape : Tape) :
     run fuel (compile m) (offset + state) tape = run fuel m state tape :=
   run_relocated_of_lookup m (compile m) (compile_lookup m) fuel state tape
+
+/-- The relocated execution also works on extensionally equivalent tapes. The
+preparation invariant establishing such equivalence remains open. -/
+theorem compile_run_equivalent (m : Machine) (fuel state : Nat) (prepared original : Tape)
+    (h : TapeEquivalence.TapeEq prepared original) :
+    run fuel (compile m) (offset + state) prepared = run fuel m state original := by
+  rw [compile_run_relocated]
+  exact TapeEquivalence.run_eq_of_tapeEq m fuel state prepared original h
 
 /-- Empirical transition-count candidate, not yet proved for all inputs. -/
 def preparationFuel (x c : List Bool) : Nat := 2 * (x.length + c.length) + 3
