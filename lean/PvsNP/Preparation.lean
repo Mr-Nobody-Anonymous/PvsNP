@@ -216,6 +216,43 @@ theorem separator_after_one (m : Machine) (left suffix : List Symbol) :
       some (5, tapeFrom (.blank :: left) suffix) := by
   cases suffix <;> rfl
 
+/-- The zero-leading scan phase and separator transition compose. -/
+theorem scan_zero_then_separator (m : Machine) (xs : List Bool) (left suffix : List Symbol) :
+    advance (xs.length + 1) (compile m) 1
+      (tapeFrom left (xs.map bitSymbol ++ .separator :: suffix)) =
+      some (4, tapeFrom (.blank :: ((xs.map bitSymbol).reverse ++ left)) suffix) := by
+  rw [advance_add, scan_reaches_separator m 1 (by simp) xs left suffix]
+  simpa using separator_after_zero m ((xs.map bitSymbol).reverse ++ left) suffix
+
+/-- The one-leading scan phase and separator transition compose. -/
+theorem scan_one_then_separator (m : Machine) (xs : List Bool) (left suffix : List Symbol) :
+    advance (xs.length + 1) (compile m) 2
+      (tapeFrom left (xs.map bitSymbol ++ .separator :: suffix)) =
+      some (5, tapeFrom (.blank :: ((xs.map bitSymbol).reverse ++ left)) suffix) := by
+  rw [advance_add, scan_reaches_separator m 2 (by simp) xs left suffix]
+  simpa using separator_after_one m ((xs.map bitSymbol).reverse ++ left) suffix
+
+/-- For a zero-leading input, scanning, delimiter removal and certificate
+blanking connect with their exact combined move count. -/
+theorem scan_zero_then_erase (m : Machine) (xs c : List Bool) (left : List Symbol) :
+    advance (xs.length + 1 + c.length) (compile m) 1
+      (tapeFrom left (xs.map bitSymbol ++ .separator :: c.map bitSymbol)) =
+      some (4, tapeFrom ((List.replicate c.length Symbol.blank).reverse ++
+        (.blank :: ((xs.map bitSymbol).reverse ++ left))) []) := by
+  rw [advance_add, scan_zero_then_separator m xs left (c.map bitSymbol)]
+  simpa using erase_reaches_blank m 4 (by simp) c
+    (.blank :: ((xs.map bitSymbol).reverse ++ left))
+
+/-- The corresponding connected phases for a one-leading input. -/
+theorem scan_one_then_erase (m : Machine) (xs c : List Bool) (left : List Symbol) :
+    advance (xs.length + 1 + c.length) (compile m) 2
+      (tapeFrom left (xs.map bitSymbol ++ .separator :: c.map bitSymbol)) =
+      some (5, tapeFrom ((List.replicate c.length Symbol.blank).reverse ++
+        (.blank :: ((xs.map bitSymbol).reverse ++ left))) []) := by
+  rw [advance_add, scan_one_then_separator m xs left (c.map bitSymbol)]
+  simpa using erase_reaches_blank m 5 (by simp) c
+    (.blank :: ((xs.map bitSymbol).reverse ++ left))
+
 /-- Once certificate erasure reaches blank, the three erase states turn the
 head left and enter the corresponding rewind state. -/
 theorem turn_empty (m : Machine) (left right : List Symbol) :
