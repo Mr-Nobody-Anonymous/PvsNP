@@ -1,6 +1,7 @@
 import itertools
 import unittest
-from experiments.finite_machine import Symbol as S, Halt, Move, pair_input, decode_pair, run
+from experiments.finite_machine import (Symbol as S, Halt, Move, pair_input,
+                                        decode_pair, run, compile_initial_halt)
 
 
 class FiniteMachineTests(unittest.TestCase):
@@ -35,6 +36,21 @@ class FiniteMachineTests(unittest.TestCase):
         rows = [[Move(5, s, -1) for s in S]]
         self.assertFalse(run(rows, [], 2))
         self.assertIsNone(run(rows, [], 1))
+
+    def test_initial_halt_compiler_all_initial_rows(self):
+        strings = [list(x) for n in range(4)
+                   for x in itertools.product((False, True), repeat=n)]
+        for outputs in itertools.product((False, True), repeat=4):
+            machine = [[Halt(b) for b in outputs]]
+            verifier = compile_initial_halt(machine)
+            for x in strings:
+                input_symbols = [S.ONE if b else S.ZERO for b in x]
+                for c in strings:
+                    self.assertEqual(run(verifier, pair_input(x, c), 1),
+                                     run(machine, input_symbols, 1))
+        with self.assertRaises(ValueError):
+            compile_initial_halt([[Move(0, s, 0) for s in S]])
+        self.assertFalse(run(compile_initial_halt([]), pair_input([], [True]), 1))
 
     def test_halt_and_timeout_are_distinct(self):
         loop = [[Move(0, s, 0) for s in S]]

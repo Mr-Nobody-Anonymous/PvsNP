@@ -118,3 +118,28 @@ answers with the specified bounds for every input and certificate.
 polynomial overhead for simulation in both directions to the reference model,
 and a sound and complete SAT reduction remain open. The proof examples establish
 only the specific prototype claims that they state.
+
+### Pinned release build and restricted compiler
+
+GitHub Actions run [49555162908](https://github.com/Mr-Nobody-Anonymous/PvsNP/actions/runs/49555162908)
+passed the **full project build**, gate, Lean test executable, and Python
+experiments with the repository-pinned Lean 4.36.0 on commit `3762236`. The
+gate census for that run was 17 declarations. This result checks the development
+as written; it does not certify that the experimental definitions are standard
+P and NP. The source and this audit are now published on the session branch.
+
+`compileInitialHalt` implements an actual decider-to-verifier compiler only for
+machines whose initial transition halts on every symbol. The checked theorem
+`compileInitialHalt_correct` proves that its output agrees with the original
+on every input and certificate with positive fuel. `initialHalt_inNP` proves the
+restricted-family inclusion with a one-step verifier and empty certificate.
+This is **not** the general compiler: in particular it does not simulate even
+one head movement. The Python reference implementation tests all 16 initial
+halting rows and all pairs of bit strings of length at most three, but remains
+independent of the Lean implementation.
+
+Still required: construct and verify the compiler for arbitrary polynomial-time
+finite-table deciders; prove the unconditional prototype `P ⊆ NP`; establish
+polynomial-overhead simulations in both directions against a pinned established
+model; and only then handle SAT membership and a sound, complete Cook–Levin
+reduction. None of those items is asserted by the restricted theorem above.

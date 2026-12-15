@@ -50,6 +50,15 @@ def decode_pair(symbols):
     return left, right
 
 
+def compile_initial_halt(rows):
+    """Compile programs whose initial actions halt; not a general compiler."""
+    initial = rows[0] if rows else [Halt(False)] * len(Symbol)
+    if len(initial) != len(Symbol) or not all(isinstance(a, Halt) for a in initial):
+        raise ValueError('initial state must halt on every symbol')
+    return [[initial[Symbol.BLANK], initial[Symbol.ZERO],
+             initial[Symbol.ONE], initial[Symbol.BLANK]]]
+
+
 def run(rows, input_symbols, fuel):
     """Return bool on halt, None on timeout; each lookup consumes one fuel."""
     if fuel < 0:
