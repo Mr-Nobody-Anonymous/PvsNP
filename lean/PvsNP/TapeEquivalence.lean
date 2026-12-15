@@ -31,6 +31,28 @@ def SideEq (a b : List Symbol) : Prop := ∀ i, readSide a i = readSide b i
 def TapeEq (a b : Tape) : Prop :=
   a.current = b.current ∧ SideEq a.left b.left ∧ SideEq a.right b.right
 
+/-- Any position in a finite list of blanks reads as blank, including positions
+beyond the stored list. -/
+theorem readSide_replicate_blank (count index : Nat) :
+    readSide (List.replicate count Symbol.blank) index = .blank := by
+  induction count generalizing index with
+  | zero => rfl
+  | succ count ih =>
+    cases index with
+    | zero => rfl
+    | succ index => simpa [List.replicate_succ, readSide] using ih index
+
+/-- Appending any number of explicit blank cells changes no observable symbol. -/
+theorem side_append_blanks (xs : List Symbol) (count : Nat) :
+    SideEq (xs ++ List.replicate count Symbol.blank) xs := by
+  intro index
+  induction xs generalizing index with
+  | nil => simpa [readSide] using readSide_replicate_blank count index
+  | cons a xs ih =>
+    cases index with
+    | zero => rfl
+    | succ index => simpa [readSide] using ih index
+
 theorem sideHead_eq {a b : List Symbol} (h : SideEq a b) : headSide a = headSide b := by
   have h0 := h 0
   cases a <;> cases b <;> simpa [readSide, headSide] using h0

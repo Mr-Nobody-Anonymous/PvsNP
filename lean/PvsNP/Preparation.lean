@@ -22,6 +22,22 @@ def advance : Nat → Machine → Nat → Tape → Option (Nat × Tape)
     | .move next written direction =>
       advance fuel m next ((tape.write written).shift direction)
 
+/-- Concatenating two sequences of move transitions agrees with executing them
+one after the other. A halt in either sequence is preserved as `none`. -/
+theorem advance_add (m : Machine) : ∀ (first second state : Nat) (tape : Tape),
+    advance (first + second) m state tape =
+      (advance first m state tape).bind (fun p => advance second m p.1 p.2) := by
+  intro first
+  induction first with
+  | zero =>
+    intro second state tape
+    simp [advance]
+  | succ first ih =>
+    intro second state tape
+    cases hs : m.lookup state tape.current with
+    | halt answer => simp [Nat.succ_add, advance, hs]
+    | move next written direction => simp [Nat.succ_add, advance, hs, ih]
+
 /-- A completed sequence of preparation moves can be followed by an arbitrary
 run; no answer is lost or invented by splitting the available fuel. -/
 theorem run_after_advance (m : Machine) :
