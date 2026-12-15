@@ -270,8 +270,8 @@ theorem start_zero_then_erase (m : Machine) (xs c : List Bool) :
       (Tape.ofInput (pairInput (false :: xs) c)) =
       some (4, tapeFrom ((List.replicate c.length Symbol.blank).reverse ++
         (.blank :: ((xs.map bitSymbol).reverse ++ [.separator]))) []) := by
-  change advance (1 + (xs.length + 1 + c.length)) (compile m) 0
-    (Tape.ofInput (.zero :: (xs.map bitSymbol ++ .separator :: c.map bitSymbol))) = _
+  simp only [pairInput, List.map_cons, List.cons_append, List.singleton_append,
+    List.append_assoc]
   rw [advance_add, start_zero m (xs.map bitSymbol ++ .separator :: c.map bitSymbol)]
   simpa using scan_zero_then_erase m xs c [.separator]
 
@@ -282,8 +282,8 @@ theorem start_one_then_erase (m : Machine) (xs c : List Bool) :
       (Tape.ofInput (pairInput (true :: xs) c)) =
       some (5, tapeFrom ((List.replicate c.length Symbol.blank).reverse ++
         (.blank :: ((xs.map bitSymbol).reverse ++ [.separator]))) []) := by
-  change advance (1 + (xs.length + 1 + c.length)) (compile m) 0
-    (Tape.ofInput (.one :: (xs.map bitSymbol ++ .separator :: c.map bitSymbol))) = _
+  simp only [pairInput, List.map_cons, List.cons_append, List.singleton_append,
+    List.append_assoc]
   rw [advance_add, start_one m (xs.map bitSymbol ++ .separator :: c.map bitSymbol)]
   simpa using scan_one_then_erase m xs c [.separator]
 
