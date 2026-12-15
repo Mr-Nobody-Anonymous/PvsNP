@@ -208,12 +208,9 @@ the inclusion theorem for the experimental classes is required by this gate."
     throwError "gateNoSolution: FAIL — `TM.runFuel_agree_answer` is missing; the \
 simulation lemma is required by this gate."
   if bad.isEmpty then
-    logInfo "gateNoSolution: PASS — no declaration decides PneNP or PeNP. \
-Shape is intact (PneNP/PeNP use InP/InNP) but shape is not meaning: \
-Regression.everything_inP proves the cost model accepts every language. \
-The faithful restatement is Classes2.InP_v / Classes2.InNP_v over one tape \
-semantics, and Machines.model_is_faithful certifies it is strictly narrower than \
-the cost model — checked above.  `Classes2.P_v_subset_NP_v` proves P ⊆ NP; the \
-simulation lemma `TM.runFuel_agree_answer` is what keeps that proof honest."
+    logInfo "gateNoSolution: PASS — no unapproved declaration matched the checked \
+shapes. The cost model is degenerate and the experimental machine classes \
+are not proved equivalent to standard P/NP; declaration presence is not an \
+adequacy check. See docs/p-vs-np-model-review.md."
   else
     throwError "gateNoSolution: FAIL — decl(s) decide the conjecture: {bad}"

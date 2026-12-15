@@ -212,6 +212,43 @@ theorem empty_inP : InP (fun _ => False) := by
   · simp [alwaysReject_runs]
   · exact ⟨false, by simpa using alwaysReject_runs (x.map bitSymbol)⟩
 
+/-- A limited compiler for deciders that halt on their first transition.
+A separator in the first cell means the original input is empty, so it is
+translated to the blank seen by the decider. For nonempty input, the first
+symbol is the same. This does not handle machines that move their head. -/
+def compileInitialHalt (m : Machine) : Machine :=
+  ⟨[⟨m.lookup 0 .blank, m.lookup 0 .zero,
+      m.lookup 0 .one, m.lookup 0 .blank⟩]⟩
+
+/-- The first transition of the decider always halts. -/
+def InitialHalt (m : Machine) : Prop :=
+  ∀ s : Symbol, ∃ b : Bool, m.lookup 0 s = .halt b
+
+/-- For this restricted family the constructed verifier halts in one step and
+agrees with the decider for any positive fuel, independent of the certificate. -/
+theorem compileInitialHalt_correct (m : Machine) (h : InitialHalt m)
+    (x c : List Bool) (u v : Nat) :
+    runInput (compileInitialHalt m) (u + 1) (pairInput x c) =
+      runInput m (v + 1) (x.map bitSymbol) := by
+  cases x with
+  | nil =>
+    obtain ⟨b, hb⟩ := h .blank
+    simp [runInput, pairInput, Tape.ofInput, run, compileInitialHalt,
+      Machine.lookup, Row.lookup] at hb ⊢
+    rw [hb]
+  | cons b xs =>
+    cases b with
+    | false =>
+      obtain ⟨answer, ha⟩ := h .zero
+      simp [runInput, pairInput, bitSymbol, Tape.ofInput, run,
+        compileInitialHalt, Machine.lookup, Row.lookup] at ha ⊢
+      rw [ha]
+    | true =>
+      obtain ⟨answer, ha⟩ := h .one
+      simp [runInput, pairInput, bitSymbol, Tape.ofInput, run,
+        compileInitialHalt, Machine.lookup, Row.lookup] at ha ⊢
+      rw [ha]
+
 /-- The missing compiler obligation: turn any total bounded decider into a
 verifier that ignores the certificate, preserving its answer on every pair.
 This is a proposition, not an axiom or a completed machine construction. -/
