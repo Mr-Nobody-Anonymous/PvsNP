@@ -195,3 +195,40 @@ examples are regression tests, not proofs about Lean or about all machines.
 The pinned Lean 4.36.0 full build and gate passed for the simulator in
 [CI run 49614090669](https://github.com/Mr-Nobody-Anonymous/PvsNP/actions/runs/49614090669)
 on commit `51146e9`; the gate census was 17.
+
+### Finite-table compiler candidate and relocated execution
+
+`PvsNP/VerifierCompiler.lean` now contains a **finite-table construction** for
+an arbitrary source table: a nine-state prelude marks the first input cell,
+scans to the separator, erases the certificate, rewinds, restores the first
+symbol, and enters a relocated copy of the source program. Relocating state
+numbers preserves default rejection for source states outside the finite table.
+This is code for the general construction, not a completed correctness proof.
+
+Lean checks `compile_lookup`: every transition of the relocated table matches
+the source, including invalid-state rejection. It also checks
+`compile_run_relocated`: by induction on fuel, starting the compiled machine in
+the relocated state **on the same tape** gives the same result as the source for
+any number of steps. This is a theorem about the actual finite tables, not just
+the earlier Lean-level reference function.
+
+The critical missing bridge is the **prelude invariant**: show for every
+canonical subject/certificate pair that preparation terminates at the relocated
+initial state with a tape equivalent to the subject tape. The zipper can contain
+extra explicitly represented blanks, so literal tape equality is not generally
+available; a pointwise equivalence and its preservation under writes and head
+movements are needed. The candidate preparation count is
+`2 * (x.length + c.length) + 3` transitions, but it is **not proved** for all
+inputs. Consequently total polynomial overhead, `DeciderToVerifier`, and the
+prototype's unconditional `P ⊆ NP` remain open. A bridge to a standard model and
+SAT/Cook–Levin also remain open.
+
+The independent Python mirror is tested on 160 seeded random source tables,
+five subjects, four certificates, and 15 fuel values (48,000 comparisons),
+including invalid states and all head directions. These tests found an incorrect
+scan-state offset during development; it was corrected before the current
+checks. Such testing does not prove the Lean construction correct, and Lean has
+not checked a correspondence between the two implementations. The full pinned
+Lean 4.36.0 build and gate passed in
+[CI run 49616978661](https://github.com/Mr-Nobody-Anonymous/PvsNP/actions/runs/49616978661)
+on commit `b980a56`; the gate census was 17.
