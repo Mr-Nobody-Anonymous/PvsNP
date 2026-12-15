@@ -143,3 +143,27 @@ finite-table deciders; prove the unconditional prototype `P ⊆ NP`; establish
 polynomial-overhead simulations in both directions against a pinned established
 model; and only then handle SAT membership and a sound, complete Cook–Levin
 reduction. None of those items is asserted by the restricted theorem above.
+
+### One-move compiler
+
+`oneRightDecider` is a larger but still restricted family: its first transition
+copies the scanned symbol and moves the head one cell to the right, then its
+second transition halts with an answer determined by the scanned symbol.
+`compileOneRight` constructs a verifier that ignores the certificate. For an
+empty input, the verifier halts immediately with the answer the decider obtains
+from the blank second cell; for a nonempty input it moves right and interprets
+the separator as the blank after the input. `compileOneRight_correct` proves
+answer preservation for every input, certificate, and sufficient fuel.
+`oneRightDecider_halts` proves the two-transition bound and
+`oneRightDecider_inNP` proves the resulting language belongs to the prototype
+NP with linear verifier fuel and the empty certificate. These theorems do not
+cover arbitrary transitions, arbitrary running times, or standard-model
+equivalence.
+
+The Python tests exhaustively cover all 16 choices of second-state answers,
+all input/certificate strings of length at most four, and both two and five
+units of verifier fuel. They are independent examples, not a Python/Lean
+correctness proof. The full pinned Lean 4.36.0 build, gate, and tests passed in
+[CI run 49611584439](https://github.com/Mr-Nobody-Anonymous/PvsNP/actions/runs/49611584439)
+on commit `901007d`; the new proof was not checked against an established
+complexity model. The gate's census remains 17.
