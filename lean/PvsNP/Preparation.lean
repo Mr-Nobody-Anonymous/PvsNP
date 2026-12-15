@@ -253,6 +253,40 @@ theorem scan_one_then_erase (m : Machine) (xs c : List Bool) (left : List Symbol
   simpa using erase_reaches_blank m 5 (by simp) c
     (.blank :: ((xs.map bitSymbol).reverse ++ left))
 
+/-- On empty input, the initial marker and complete certificate erasure
+compose. -/
+theorem start_empty_then_erase (m : Machine) (c : List Bool) :
+    advance (1 + c.length) (compile m) 0 (Tape.ofInput (pairInput [] c)) =
+      some (3, tapeFrom ((List.replicate c.length Symbol.blank).reverse ++ [.separator]) []) := by
+  change advance (1 + c.length) (compile m) 0
+    (Tape.ofInput (.separator :: c.map bitSymbol)) = _
+  rw [advance_add, start_empty m (c.map bitSymbol)]
+  simpa using erase_reaches_blank m 3 (by simp) c [.separator]
+
+/-- The actual start configuration through certificate erasure when the input
+begins with zero; the number of transitions is exact. -/
+theorem start_zero_then_erase (m : Machine) (xs c : List Bool) :
+    advance (1 + (xs.length + 1 + c.length)) (compile m) 0
+      (Tape.ofInput (pairInput (false :: xs) c)) =
+      some (4, tapeFrom ((List.replicate c.length Symbol.blank).reverse ++
+        (.blank :: ((xs.map bitSymbol).reverse ++ [.separator]))) []) := by
+  change advance (1 + (xs.length + 1 + c.length)) (compile m) 0
+    (Tape.ofInput (.zero :: (xs.map bitSymbol ++ .separator :: c.map bitSymbol))) = _
+  rw [advance_add, start_zero m (xs.map bitSymbol ++ .separator :: c.map bitSymbol)]
+  simpa using scan_zero_then_erase m xs c [.separator]
+
+/-- The actual start configuration through certificate erasure when the input
+begins with one. -/
+theorem start_one_then_erase (m : Machine) (xs c : List Bool) :
+    advance (1 + (xs.length + 1 + c.length)) (compile m) 0
+      (Tape.ofInput (pairInput (true :: xs) c)) =
+      some (5, tapeFrom ((List.replicate c.length Symbol.blank).reverse ++
+        (.blank :: ((xs.map bitSymbol).reverse ++ [.separator]))) []) := by
+  change advance (1 + (xs.length + 1 + c.length)) (compile m) 0
+    (Tape.ofInput (.one :: (xs.map bitSymbol ++ .separator :: c.map bitSymbol))) = _
+  rw [advance_add, start_one m (xs.map bitSymbol ++ .separator :: c.map bitSymbol)]
+  simpa using scan_one_then_erase m xs c [.separator]
+
 /-- Once certificate erasure reaches blank, the three erase states turn the
 head left and enter the corresponding rewind state. -/
 theorem turn_empty (m : Machine) (left right : List Symbol) :
