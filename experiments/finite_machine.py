@@ -107,3 +107,29 @@ def reference_verifier(rows, encoded_pair, fuel):
         tape[head] = action.write
         state, head = action.state, head + action.direction
     return None, fuel
+
+
+def compile_verifier(rows):
+    """Finite-table construction; arbitrary-input correctness is unproved.
+
+    Positions 0..8 prepare the subject; original states are relocated by 9.
+    The separator in cell zero is used as a temporary start marker.
+    """
+    offset = 9
+    def scan(erase):
+        return [Halt(False), Move(erase - 3, Symbol.ZERO, 1),
+                Move(erase - 3, Symbol.ONE, 1), Move(erase, Symbol.BLANK, 1)]
+    def erase(state, back):
+        return [Move(back, Symbol.BLANK, -1)] + [Move(state, Symbol.BLANK, 1)] * 3
+    def rewind(state, first):
+        return [Move(state, Symbol.BLANK, -1), Move(state, Symbol.ZERO, -1),
+                Move(state, Symbol.ONE, -1), Move(offset, first, 0)]
+    initial = [Halt(False), Move(1, Symbol.SEP, 1),
+               Move(2, Symbol.SEP, 1), Move(3, Symbol.SEP, 1)]
+    prefix = [initial, scan(4), scan(5), erase(3, 6), erase(4, 7), erase(5, 8),
+              rewind(6, Symbol.BLANK), rewind(7, Symbol.ZERO), rewind(8, Symbol.ONE)]
+    def relocate(action):
+        if isinstance(action, Halt):
+            return action
+        return Move(offset + action.state, action.write, action.direction)
+    return prefix + [[relocate(action) for action in row] for row in rows]
