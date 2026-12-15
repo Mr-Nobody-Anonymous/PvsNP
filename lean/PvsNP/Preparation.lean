@@ -188,6 +188,42 @@ theorem restore_one (m : Machine) (left right : List Symbol) :
     advance 1 (compile m) 8 ⟨left, .separator, right⟩ =
       some (offset, ⟨left, .one, right⟩) := rfl
 
+/-- Rewind and restoration compose for the empty-input marker case. -/
+theorem rewind_restore_empty (m : Machine) (xs right : List Symbol)
+    (hxs : ∀ symbol ∈ xs, symbol ≠ .separator) :
+    advance (xs.length + 1) (compile m) 6
+      (tapeFromLeft (xs ++ [.separator]) right) =
+      some (offset, ⟨[], .blank, xs.reverse ++ right⟩) := by
+  rw [advance_add]
+  have hrew := rewind_reaches_marker m 6 (by simp) xs hxs [] right
+  simp only [List.nil_append] at hrew
+  rw [hrew]
+  simpa using restore_empty m [] (xs.reverse ++ right)
+
+/-- Rewind and restoration compose when the first input bit was zero. -/
+theorem rewind_restore_zero (m : Machine) (xs right : List Symbol)
+    (hxs : ∀ symbol ∈ xs, symbol ≠ .separator) :
+    advance (xs.length + 1) (compile m) 7
+      (tapeFromLeft (xs ++ [.separator]) right) =
+      some (offset, ⟨[], .zero, xs.reverse ++ right⟩) := by
+  rw [advance_add]
+  have hrew := rewind_reaches_marker m 7 (by simp) xs hxs [] right
+  simp only [List.nil_append] at hrew
+  rw [hrew]
+  simpa using restore_zero m [] (xs.reverse ++ right)
+
+/-- Rewind and restoration compose when the first input bit was one. -/
+theorem rewind_restore_one (m : Machine) (xs right : List Symbol)
+    (hxs : ∀ symbol ∈ xs, symbol ≠ .separator) :
+    advance (xs.length + 1) (compile m) 8
+      (tapeFromLeft (xs ++ [.separator]) right) =
+      some (offset, ⟨[], .one, xs.reverse ++ right⟩) := by
+  rw [advance_add]
+  have hrew := rewind_reaches_marker m 8 (by simp) xs hxs [] right
+  simp only [List.nil_append] at hrew
+  rw [hrew]
+  simpa using restore_one m [] (xs.reverse ++ right)
+
 /-- The three possible canonical starting symbols install the marker and
 enter the appropriate scan or erase state. -/
 theorem start_empty (m : Machine) (suffix : List Symbol) :
