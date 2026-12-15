@@ -249,6 +249,35 @@ theorem compileInitialHalt_correct (m : Machine) (h : InitialHalt m)
         compileInitialHalt, Machine.lookup, Row.lookup] at ha ⊢
       rw [ha]
 
+/-- Every first-step-halting decider yields a verifier for its language.
+This proves the inclusion only for this restricted family, not all of P. -/
+theorem initialHalt_inNP {L : List Bool → Prop} (m : Machine) (h : InitialHalt m)
+    (decides : ∀ x : List Bool,
+      L x ↔ runInput m 1 (x.map bitSymbol) = some true) : InNP L := by
+  have total : ∀ x : List Bool, ∃ b,
+      runInput m 1 (x.map bitSymbol) = some b := by
+    intro x
+    obtain ⟨b, hb⟩ := h (Tape.ofInput (x.map bitSymbol)).current
+    exact ⟨b, by simpa [runInput, run, hb]⟩
+  refine ⟨compileInitialHalt m, 0, ?_, ?_⟩
+  · intro x c
+    obtain ⟨b, hb⟩ := total x
+    refine ⟨b, ?_⟩
+    simp only [Nat.pow_zero]
+    rw [compileInitialHalt_correct m h x c 0 0]
+    exact hb
+  · intro x
+    constructor
+    · intro hx
+      refine ⟨[], by simp, ?_⟩
+      simp only [Nat.pow_zero]
+      rw [compileInitialHalt_correct m h x [] 0 0]
+      exact (decides x).mp hx
+    · rintro ⟨c, _, hc⟩
+      simp only [Nat.pow_zero] at hc
+      rw [compileInitialHalt_correct m h x c 0 0] at hc
+      exact (decides x).mpr hc
+
 /-- The missing compiler obligation: turn any total bounded decider into a
 verifier that ignores the certificate, preserving its answer on every pair.
 This is a proposition, not an axiom or a completed machine construction. -/
