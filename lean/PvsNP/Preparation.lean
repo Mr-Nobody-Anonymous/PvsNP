@@ -196,7 +196,6 @@ theorem rewind_restore_empty (m : Machine) (xs right : List Symbol)
       some (offset, ⟨[], .blank, xs.reverse ++ right⟩) := by
   rw [advance_add]
   have hrew := rewind_reaches_marker m 6 (by simp) xs hxs [] right
-  simp only [List.nil_append] at hrew
   rw [hrew]
   simpa using restore_empty m [] (xs.reverse ++ right)
 
@@ -208,7 +207,6 @@ theorem rewind_restore_zero (m : Machine) (xs right : List Symbol)
       some (offset, ⟨[], .zero, xs.reverse ++ right⟩) := by
   rw [advance_add]
   have hrew := rewind_reaches_marker m 7 (by simp) xs hxs [] right
-  simp only [List.nil_append] at hrew
   rw [hrew]
   simpa using restore_zero m [] (xs.reverse ++ right)
 
@@ -220,7 +218,6 @@ theorem rewind_restore_one (m : Machine) (xs right : List Symbol)
       some (offset, ⟨[], .one, xs.reverse ++ right⟩) := by
   rw [advance_add]
   have hrew := rewind_reaches_marker m 8 (by simp) xs hxs [] right
-  simp only [List.nil_append] at hrew
   rw [hrew]
   simpa using restore_one m [] (xs.reverse ++ right)
 
