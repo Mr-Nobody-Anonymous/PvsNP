@@ -22,6 +22,28 @@ def advance : Nat → Machine → Nat → Tape → Option (Nat × Tape)
     | .move next written direction =>
       advance fuel m next ((tape.write written).shift direction)
 
+/-- A completed sequence of preparation moves can be followed by an arbitrary
+run; no answer is lost or invented by splitting the available fuel. -/
+theorem run_after_advance (m : Machine) :
+    ∀ (steps fuel state next : Nat) (tape prepared : Tape),
+      advance steps m state tape = some (next, prepared) →
+      run (steps + fuel) m state tape = run fuel m next prepared := by
+  intro steps
+  induction steps with
+  | zero =>
+    intro fuel state next tape prepared h
+    simp only [advance, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    rfl
+  | succ steps ih =>
+    intro fuel state next tape prepared h
+    cases hs : m.lookup state tape.current with
+    | halt answer => simp [advance, hs] at h
+    | move state' written direction =>
+      simp only [advance, hs] at h
+      simpa only [Nat.succ_add, run, hs] using
+        ih fuel state' next ((tape.write written).shift direction) prepared h
+
 /-- Put the first symbol of a finite rightward sequence under the head. -/
 def tapeFrom (left cells : List Symbol) : Tape :=
   ⟨left, headSide cells, tailSide cells⟩
@@ -135,5 +157,19 @@ theorem rewind_reaches_marker (m : Machine) (rewind : Nat)
     rw [shift_left_from]
     simpa only [List.reverse_cons, List.append_assoc, List.singleton_append]
       using ih ht left (symbol :: right)
+
+/-- On the start marker, each rewind state restores the remembered first
+symbol and enters the relocated initial state in one move. -/
+theorem restore_empty (m : Machine) (left right : List Symbol) :
+    advance 1 (compile m) 6 ⟨left, .separator, right⟩ =
+      some (offset, ⟨left, .blank, right⟩) := rfl
+
+theorem restore_zero (m : Machine) (left right : List Symbol) :
+    advance 1 (compile m) 7 ⟨left, .separator, right⟩ =
+      some (offset, ⟨left, .zero, right⟩) := rfl
+
+theorem restore_one (m : Machine) (left right : List Symbol) :
+    advance 1 (compile m) 8 ⟨left, .separator, right⟩ =
+      some (offset, ⟨left, .one, right⟩) := rfl
 
 end PvsNP.FiniteMachine.Preparation
