@@ -60,4 +60,33 @@ theorem scan_reaches_separator (m : Machine) (scan : Nat) (h : scan = 1 ∨ scan
     simpa only [List.map_cons, List.reverse_cons, List.append_assoc, List.singleton_append]
       using ih (bitSymbol bit :: left) suffix
 
+/-- In each erasure state, a certificate bit is replaced by a blank and the
+head moves right, keeping the same state. -/
+theorem erase_bit (m : Machine) (erase : Nat)
+    (h : erase = 3 ∨ erase = 4 ∨ erase = 5) (bit : Bool) :
+    (compile m).lookup erase (bitSymbol bit) = .move erase .blank .right := by
+  rcases h with rfl | rfl | rfl <;> cases bit <;> rfl
+
+/-- Given the head at the beginning of a certificate, the erasure phase
+replaces every certificate bit by a blank, leaves the pre-existing left side
+unchanged behind those blanks, and reaches the blank immediately after the
+certificate. This covers exactly `xs.length` move transitions; the subsequent
+turn and rewind are separate obligations. -/
+theorem erase_reaches_blank (m : Machine) (erase : Nat)
+    (h : erase = 3 ∨ erase = 4 ∨ erase = 5) (xs : List Bool) : ∀ left : List Symbol,
+    advance xs.length (compile m) erase (tapeFrom left (xs.map bitSymbol)) =
+      some (erase, tapeFrom ((List.replicate xs.length Symbol.blank).reverse ++ left) []) := by
+  induction xs with
+  | nil =>
+    intro left
+    simp [advance]
+  | cons bit xs ih =>
+    intro left
+    simp only [List.length_cons, List.map_cons, advance, tapeFrom_cons]
+    rw [erase_bit m erase h bit]
+    simp only [Tape.write]
+    rw [shift_right_from]
+    simpa only [List.length_cons, List.replicate_succ, List.reverse_cons,
+      List.append_assoc, List.singleton_append] using ih (Symbol.blank :: left)
+
 end PvsNP.FiniteMachine.Preparation
