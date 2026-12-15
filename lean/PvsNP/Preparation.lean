@@ -89,4 +89,51 @@ theorem erase_reaches_blank (m : Machine) (erase : Nat)
     simpa only [List.length_cons, List.replicate_succ, List.reverse_cons,
       List.append_assoc, List.singleton_append] using ih (Symbol.blank :: left)
 
+/-- Put the first symbol of a leftward sequence under the head. -/
+def tapeFromLeft (cells right : List Symbol) : Tape :=
+  ⟨tailSide cells, headSide cells, right⟩
+
+theorem tapeFromLeft_cons (a : Symbol) (rest right : List Symbol) :
+    tapeFromLeft (a :: rest) right = ⟨rest, a, right⟩ := rfl
+
+theorem shift_left_from (rest right : List Symbol) (a : Symbol) :
+    (Tape.shift ⟨rest, a, right⟩ .left) = tapeFromLeft rest (a :: right) := by
+  cases rest <;> rfl
+
+/-- The rewind states move left over non-marker cells without changing them. -/
+theorem rewind_symbol (m : Machine) (rewind : Nat)
+    (h : rewind = 6 ∨ rewind = 7 ∨ rewind = 8) (symbol : Symbol)
+    (hSymbol : symbol ≠ .separator) :
+    (compile m).lookup rewind symbol = .move rewind symbol .left := by
+  rcases h with rfl | rfl | rfl <;> cases symbol <;>
+    simp_all [compile, Machine.lookup, rewindRow, Row.lookup]
+
+/-- Starting at a finite run of non-marker symbols followed by the start
+marker, the rewind phase returns the head to that marker without changing
+those symbols. Its cost is exactly the length of the run. Restoring the first
+symbol and the complete prelude are separate obligations. -/
+theorem rewind_reaches_marker (m : Machine) (rewind : Nat)
+    (h : rewind = 6 ∨ rewind = 7 ∨ rewind = 8) (xs : List Symbol)
+    (hxs : ∀ symbol ∈ xs, symbol ≠ .separator) :
+    ∀ (left right : List Symbol),
+      advance xs.length (compile m) rewind
+        (tapeFromLeft (xs ++ .separator :: left) right) =
+      some (rewind, ⟨left, .separator, xs.reverse ++ right⟩) := by
+  induction xs with
+  | nil =>
+    intro left right
+    simp [advance, tapeFromLeft, headSide, tailSide]
+  | cons symbol xs ih =>
+    intro left right
+    have ha : symbol ≠ .separator := hxs symbol (by simp)
+    have ht : ∀ a ∈ xs, a ≠ .separator := by
+      intro a ha'
+      exact hxs a (by simp [ha'])
+    simp only [List.length_cons, List.cons_append, advance, tapeFromLeft_cons]
+    rw [rewind_symbol m rewind h symbol ha]
+    simp only [Tape.write]
+    rw [shift_left_from]
+    simpa only [List.reverse_cons, List.append_assoc, List.singleton_append]
+      using ih ht left (symbol :: right)
+
 end PvsNP.FiniteMachine.Preparation
