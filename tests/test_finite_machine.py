@@ -1,7 +1,8 @@
 import itertools
 import unittest
 from experiments.finite_machine import (Symbol as S, Halt, Move, pair_input,
-                                        decode_pair, run, compile_initial_halt)
+                                        decode_pair, run, compile_initial_halt,
+                                        compile_one_right)
 
 
 class FiniteMachineTests(unittest.TestCase):
@@ -51,6 +52,22 @@ class FiniteMachineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compile_initial_halt([[Move(0, s, 0) for s in S]])
         self.assertFalse(run(compile_initial_halt([]), pair_input([], [True]), 1))
+
+    def test_one_right_compiler_exhaustive(self):
+        strings = [list(x) for n in range(5)
+                   for x in itertools.product((False, True), repeat=n)]
+        first_row = [Move(1, symbol, 1) for symbol in S]
+        for outputs in itertools.product((False, True), repeat=4):
+            machine = [first_row, [Halt(b) for b in outputs]]
+            verifier = compile_one_right(machine)
+            for x in strings:
+                encoded_x = [S.ONE if b else S.ZERO for b in x]
+                for c in strings:
+                    expected = run(machine, encoded_x, 2)
+                    self.assertEqual(run(verifier, pair_input(x, c), 2), expected)
+                    self.assertEqual(run(verifier, pair_input(x, c), 5), expected)
+        with self.assertRaises(ValueError):
+            compile_one_right([[Halt(False)] * 4, [Halt(True)] * 4])
 
     def test_halt_and_timeout_are_distinct(self):
         loop = [[Move(0, s, 0) for s in S]]

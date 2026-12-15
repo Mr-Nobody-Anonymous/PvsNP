@@ -59,6 +59,19 @@ def compile_initial_halt(rows):
              initial[Symbol.ONE], initial[Symbol.BLANK]]]
 
 
+def compile_one_right(rows):
+    """Compile a decider that copies its first symbol, moves right, then halts."""
+    if len(rows) < 2 or len(rows[0]) != len(Symbol) or len(rows[1]) != len(Symbol):
+        raise ValueError('expected two complete transition rows')
+    if any(rows[0][s] != Move(1, s, 1) for s in Symbol):
+        raise ValueError('first state must copy the symbol and move right')
+    if not all(isinstance(a, Halt) for a in rows[1]):
+        raise ValueError('second state must halt')
+    blank, zero, one = rows[1][Symbol.BLANK], rows[1][Symbol.ZERO], rows[1][Symbol.ONE]
+    return [[blank, Move(1, Symbol.ZERO, 1), Move(1, Symbol.ONE, 1), blank],
+            [blank, zero, one, blank]]
+
+
 def run(rows, input_symbols, fuel):
     """Return bool on halt, None on timeout; each lookup consumes one fuel."""
     if fuel < 0:

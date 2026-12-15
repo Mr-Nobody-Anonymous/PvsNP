@@ -278,6 +278,46 @@ theorem initialHalt_inNP {L : List Bool → Prop} (m : Machine) (h : InitialHalt
       rw [compileInitialHalt_correct m h x c 0 0] at hc
       exact (decides x).mpr hc
 
+/-! ## A compiler for one moving step
+
+This restricted family takes one rightward step without changing the tape,
+then halts based on the second scanned symbol. The verifier replaces the input
+separator by the blank that the decider would see at the end of its input. -/
+
+/-- A two-step decider parameterized by its four possible answers. -/
+def oneRightDecider (blank zero one separator : Bool) : Machine :=
+  ⟨[⟨.move 1 .blank .right, .move 1 .zero .right,
+      .move 1 .one .right, .move 1 .separator .right⟩,
+    ⟨.halt blank, .halt zero, .halt one, .halt separator⟩]⟩
+
+/-- Compile the above family to verifiers which ignore the certificate.
+For an empty input, the separator is in cell zero and the verifier halts
+immediately with the answer the original obtains from the blank second cell. -/
+def compileOneRight (blank zero one : Bool) : Machine :=
+  ⟨[⟨.halt blank, .move 1 .zero .right, .move 1 .one .right, .halt blank⟩,
+    ⟨.halt blank, .halt zero, .halt one, .halt blank⟩]⟩
+
+/-- Answer preservation for all input strings, certificates and sufficient
+fuel. Both machines halt within two transition lookups. This theorem only covers
+the `oneRightDecider` family, not arbitrary machines. -/
+theorem compileOneRight_correct (blank zero one separator : Bool)
+    (x c : List Bool) (u v : Nat) :
+    runInput (compileOneRight blank zero one) (u + 2) (pairInput x c) =
+      runInput (oneRightDecider blank zero one separator) (v + 2) (x.map bitSymbol) := by
+  cases x with
+  | nil =>
+    simp [runInput, pairInput, Tape.ofInput, Tape.write, Tape.shift, run,
+      compileOneRight, oneRightDecider, Machine.lookup, Row.lookup]
+  | cons first rest =>
+    cases first <;> cases rest with
+    | nil =>
+      simp [runInput, pairInput, bitSymbol, Tape.ofInput, Tape.write, Tape.shift,
+        run, compileOneRight, oneRightDecider, Machine.lookup, Row.lookup]
+    | cons second rest =>
+      cases second <;>
+        simp [runInput, pairInput, bitSymbol, Tape.ofInput, Tape.write, Tape.shift,
+          run, compileOneRight, oneRightDecider, Machine.lookup, Row.lookup]
+
 /-- The missing compiler obligation: turn any total bounded decider into a
 verifier that ignores the certificate, preserving its answer on every pair.
 This is a proposition, not an axiom or a completed machine construction. -/
