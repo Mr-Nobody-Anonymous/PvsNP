@@ -266,7 +266,7 @@ theorem empty_prepared_equiv :
   refine ⟨rfl, ?_, ?_⟩
   · intro i
     rfl
-  · simpa using side_append_blanks [] 1
+  · simpa [Tape.ofInput] using side_append_blanks [] 1
 
 /-- End-to-end correctness for the empty-input, empty-certificate case,
 including the three-transition preparation cost and arbitrary source fuel. -/
