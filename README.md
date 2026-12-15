@@ -24,69 +24,26 @@
 - `lean/` : Lean 4.36.0 (`lake`) formalization (`PvsNP`), test executable (`TestMain.lean`),
   and the build-time **no-solution gate** (`GateNoSolution.lean`, `GateMain.lean`).
 
-## Did this solve P vs NP? No — and CI now proves the *absence* of a proof
+## Status: P vs NP remains open
 
-`PvsNP/Verdict.lean` is the formal answer, and `.github/workflows/ci.yml` enforces it on
-every run:
+The existing Lean classes are **experimental**, not a formalization proved
+ equivalent to standard P and NP. In particular, `TM.Machine` has an arbitrary
+transition function and a right-only head; its answer is the first tape cell,
+which cannot be revisited. Its bounds are in the numeric input value. The
+`Machines` certificate encoding has collisions, and `Classes2` places the
+certificate beyond the verifier's time bound. Thus `Classes2.P_v_subset_NP_v`
+is a theorem about those experimental definitions, not a proof of standard
+`P ⊆ NP`. The existing name `model_is_faithful` does **not** prove model
+faithfulness: its conclusion only gives a conditional diagonal separation from
+the cost model.
 
-| Step | What it checks | Result (Lean 4.36.0 CI) |
-|---|---|---|
-| `lake build` | every proof checked by the kernel, no `sorry` | ✅ 61 targets |
-| `lake env lean GateNoSolution.lean` | no declaration in the development *decides* `PneNP`/`PeNP`; prints the census of every statement that mentions them | ✅ PASS, census = 3 honest implications |
-| `lake exe gate` | re-scans the library **and** re-parses every source file of `lean/` | ✅ PASS, 0 offenders |
-| `lake exe test` | 24 runtime assertions cross-validating `experiments.py`, the DAG model, the TM step function and the Cook–Levin encoding | ✅ 24/24 |
-| `python experiments/*.py` | all 10 experiments, `MISMATCH`-checked | ✅ |
-
-The gate's rule (`PvsNP.Gate.isDecisive`): a declaration decides the conjecture iff its
-statement is a **closed proof** of `PneNP`/`PeNP` or of its negation. Statements *about*
-the conjecture — `SAT_separates → PneNP`, `PneNP ↔ ¬ PeNP`, `PneNP ∨ ¬ PneNP` — are
-allowed, and are exactly what the repository contains. If a real proof is ever added,
-`lake build` fails until the gate is deleted, which is the honest way to make a claim
-falsifiable.
-
-### The model fix — the mini part that leads to the solution
-
-`docs/p-vs-np-model-fix.md` and `lean/PvsNP/Machines.lean` do the one thing on the
-whole design list that is *known to be necessary*: they restate `P` and `NP` over
-finite machines instead of arbitrary functions.
-
-| Theorem | Content |
-|---|---|
-| `Machines.diagonal_not_inP_m` | for a Gödel coding, the diagonal language is in no machine class |
-| `Machines.InP_costModel_not_contained` | the inclusion `InP_m ⊆ InP` is **strict** |
-| `Machines.model_is_faithful` | certificate that the fix is non-cosmetic |
-| `Machines.PneNP_m_iff_not_PeNP_m` | the machine statement is internally consistent |
-
-`InNP_m` is a real guess-then-verify class (`∃ c, verifier accepts (x,c)`), **not**
-`rfl`-equal to `InP_m`. An earlier draft made that mistake — it was caught by
-trying to *prove* the class theorems rather than by inspection, and the failure is
-documented in `docs/p-vs-np-model-fix.md`. `P ⊆ NP` over machines is genuinely
-open here: it needs a machine-composition lemma, and it is named as
-`P_subset_NP_obligation` rather than faked.
-
-The gate now refuses to build if `Machines.InP_m` or `Machines.model_is_faithful`
-disappears, so the development cannot quietly lose its only faithful statement.
-
-### Second pass: `P ⊆ NP` actually proved
-
-`lean/PvsNP/Fuel.lean` + `lean/PvsNP/Classes2.lean` close the obligation left by the
-first pass.  One machine, one tape semantics, two classes — and the certificate
-lives *above* the verifier's time bound, so the verifier cannot read it:
-
-| Theorem | Content |
-|---|---|
-| `TM.runFuel_agree_answer` | **simulation lemma**: a `j`-step run from cell `p` reads only cells `< p + j` |
-| `TM.runFuel_halting_mono`, `TM.runFuel_unique` | halting is absorbing; a machine has at most one halting tape |
-| `Classes2.InP_v`, `Classes2.InNP_v` | `P` (universal decider) and `NP` (existential over certificates) over one `TM.Machine` |
-| `Classes2.P_v_subset_NP_v` | **`P ⊆ NP`, proved** — certificate `0` always suffices |
-| `Classes2.not_InP_v_diagonal` | `InP_v` is properly narrower than the cost model: the inclusion is not a collapse |
-| `Classes2.PneNP_v_iff_not_PeNP_v` | the machine-model question is well-defined (and open) |
-
-The proof of `P ⊆ NP` is not `rfl` and not a named obligation: it needs the
-simulation lemma (to know the certificate is out of reach) and uniqueness of
-halting (so the decider's bounded run and its accepting run end at the same tape).
-`docs/p-vs-np-model-fix.md` records the construction; `docs/p-vs-np-open-items.md`
-is the disposition of every open item (Steps 4–5 of the plan).
+The repository's SAT encoding is not a Cook–Levin reduction. The no-solution
+gate checks specified declaration shapes and source patterns; it does not certify
+that definitions mean the intended mathematical concepts or prove the absence
+of all possible proofs. See [the current model audit](docs/p-vs-np-model-review.md)
+for concrete counterexamples, verification status and the outstanding work.
+Earlier roadmap and audit documents are historical and superseded where they
+conflict with that review.
 
 ### The five-stage roadmap, executed
 
@@ -109,8 +66,8 @@ recorded), and a ten-row table of exactly what is missing. Condensed:
 | # | Missing | Blocks a solution? |
 |---|---|---|
 | 1 | `¬ InP SAT` (`Missing.LastMile`) | **YES — this is the open problem** |
-| 2 | Cook–Levin (SAT NP-complete) | **Construction done** (`Reduction.lean`: size bound + satisfiability + growth-vs-time proved); the `TraceFaithful` decoding is named |
-| 3 | Explicit Turing-machine model | **DONE** — and it proved the cost model vacuous (`TM.lean`, `Regression.lean`) |
+| 2 | Cook–Levin (SAT NP-complete) | **OPEN here** — `Reduction.encode` is always satisfiable, not a reduction |
+| 3 | Standard machine model | **OPEN** — the experimental right-only model is not shown equivalent to a standard model |
 | 4 | 7 of 17 mini-problems are `[STATEMENT]` only | No |
 | 5 | 26 `opaque` predicates in `Statements.lean` | No |
 | 6 | `WireCluster` / `GapFamily` open | No — a route, not the goal |

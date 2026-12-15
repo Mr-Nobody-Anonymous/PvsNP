@@ -97,6 +97,9 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Run model review regression examples
+        run: python -m unittest discover -s tests -v
+
       - name: Install numpy for vectorized expB checks
         run: python -m pip install --upgrade pip && pip install numpy
 

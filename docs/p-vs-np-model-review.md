@@ -1,0 +1,120 @@
+# Model review and remaining work
+
+P vs NP remains open. The present repository does **not** establish an
+implementation of the standard P and NP classes, or a bridge to one. A theorem
+about a different model can be correct without being a theorem about those
+classes. Earlier claims of a faithful or completed model fix are withdrawn.
+
+## Findings
+
+1. `TM.Machine.next` is an arbitrary Lean function. The type provides neither a
+   finite transition table nor an effective code. A mere name or a diagonal
+   argument cannot establish effectiveness. Replacing it with a finite-support
+   proposition alone would also not supply executable machine code in the
+   structure. The theorem named `Machines.model_is_faithful` assumes a surjective
+   enumeration and concludes only that the old cost class contains a language
+   outside `InP_m`. It proves no equivalence to standard complexity classes.
+2. In `TM.runFuel` the head always moves right and the result is cell 0. A
+   non-halting transition at the first step is the only transition that can
+   change cell 0; if the first step halts it remains the original bit. Thus,
+   among inputs on which a fixed machine halts, its answer depends only on the
+   initial first bit. A decider in this model cannot even distinguish binary 0
+   from binary 2. Length-based bounds alone cannot fix this model.
+3. `TM.PolyTime`, `Machines`, and `Classes2` bound time using the numeric value,
+   not the number of input bits. `Machines.InNP_m` has unbounded certificates
+   and `(x,c) ↦ 4096*x+c` is not injective: `(0,4096)` and `(1,0)` collide.
+4. `Classes2.certTape B n c` overwrites all subject bits at and beyond `B`;
+   the pair encoding is not generally injective (at `B = 1`, subjects 0 and 2
+   with certificate 0 yield identical tapes). In `InNP_v`, the offset equals
+   the verifier fuel, so no run reads certificate bits. Its inclusion theorem
+   is about this particular class, not standard NP. The backward direction
+   uses `certTape_below` for an arbitrary certificate, not only zero: whether
+   Lean accepts that theorem and whether it defines standard NP are separate
+   questions.
+5. `Reduction.encode_complete` proves that every resulting formula is
+   satisfiable. There is no acceptance iff satisfiability result and hence no
+   Cook–Levin reduction here. SAT work should follow, not precede, the model
+   repair and the bridge.
+
+`tests/test_model_review.py` checks concrete examples from points 2–4. Those
+Python tests are illustrations, not kernel-checked proofs of these findings.
+
+## Established formalization examined
+
+At commit `603053dc267cf3efe422f438eb78098c0ececd6f` of
+[lean-dojo/LeanMillenniumPrizeProblems](https://github.com/lean-dojo/LeanMillenniumPrizeProblems/blob/603053dc267cf3efe422f438eb78098c0ececd6f/Problems/PVersusNP/Millennium.lean),
+`Millennium.InPolynomialTime` uses mathlib's `TM2ComputableInPolyTime`;
+`InNondeterministicPolynomialTime` uses finite certificate strings, a length
+bound, and a polynomial-time checking relation. `pair_encoding` uses a tagged
+separator and provides parsing results. This is a concrete candidate for reuse,
+not an equivalence proof for our definitions. Its checked-in toolchain is Lean
+4.31.0, versus 4.36.0 here; the dependencies and compatibility must be resolved
+and the exact version pinned before integration. We have not built that project
+or verified its dependencies in this workspace.
+
+## Required next steps, in order
+
+- Adopt a pinned, successfully built established model, or implement a finite
+  transition table and a two-way or multi-tape machine with effective execution.
+- Work with finite strings and their lengths; give a uniquely decodable input and
+  certificate encoding with a decoder and round-trip proofs. Bound witness length
+  by a polynomial in input length and require the verifier to halt on *all*
+  inputs and certificates in polynomial time. Preserve both completeness and
+  soundness of acceptance.
+- Prove basic examples and `P ⊆ NP` for those definitions. Prove both directions
+  of any claimed correspondence with the pinned established formalization,
+  including encoding and polynomial-time simulation costs. Merely importing a
+  definition or checking a name is not a correspondence proof.
+- Only after that, implement and prove an acceptance-preserving polynomial-time
+  reduction to SAT, with both soundness and completeness. Cook–Levin is not
+  required to state P vs NP.
+
+## Verification in this workspace
+
+The Python regression examples pass. A source-built bootstrap Lean compiler was
+subsequently used to check the separate prototype as described below; no full
+project build or gate run is claimed. GitHub Actions
+run [49276853908](https://github.com/Mr-Nobody-Anonymous/PvsNP/actions/runs/49276853908)
+reports success on commit `84e63e6bc83029816f1f45278473ce7ebcb33f18`; that is
+historical evidence for that commit, not a build of the current workspace, and
+it does not prove semantic adequacy. The previously reported census was 17; it
+has not been remeasured here. No new axioms or `sorry`s have been added.
+
+## Prototype added: finite table and two-way tape
+
+`lean/PvsNP/FiniteMachine.lean` introduces a separate prototype: finite lists of
+transition rows, a two-way zipper tape, explicit halting answers, and fuel-limited
+execution. An invalid state rejects; fuel exhaustion is not rejection. Inputs and
+certificates are bit lists separated by a distinct symbol; `decodePair` rejects
+blanks, missing separators, and extra separators. The prototype class definitions
+bound time and witness length by powers of string lengths and require the
+verifier to halt for every input and certificate. These definitions do not replace
+the legacy classes and are **not yet proved equivalent to standard P or NP**.
+
+The Lean file now includes general proofs of decoding round-trip and injectivity,
+halting monotonicity for one extra fuel step, simple P/NP membership examples,
+and a conditional inclusion theorem. These were checked with a source-built
+Lean 4.36.0-pre bootstrap compiler and its freshly built `Init` library. The
+compiler construction assumed by that inclusion theorem has **not** been proved;
+the theorem is not an unconditional `P ⊆ NP`. A full project build and gate run
+with the pinned release toolchain have not yet been performed.
+In particular the finite-table program must be shown to simulate and be simulated
+by the established TM2 model with polynomial overhead; neither direction has
+been proved. The Python reference interpreter is independent code rather than a
+verified extraction. Its finite exhaustive encoding checks and machine examples
+pass, but do not establish those general theorems or Lean/Python equivalence.
+
+
+### Latest verification and remaining obligations
+
+The official v4.36.0 source bootstrap (compiler reports 4.36.0-pre) was built
+locally with the built-in bignum implementation, and its source-built `Init`
+library was used to type-check `PvsNP/FiniteMachine.lean`. This is not a fresh
+`lake build` of the whole project or a check using an official release binary.
+`DeciderToVerifier` is an explicit *unproved proposition*, not an axiom: it
+requires a finite-table compiler that ignores a certificate and preserves
+answers with the specified bounds for every input and certificate.
+`P_subset_NP_of_compiler` depends on that assumption. Unconditional inclusion,
+polynomial overhead for simulation in both directions to the reference model,
+and a sound and complete SAT reduction remain open. The proof examples establish
+only the specific prototype claims that they state.

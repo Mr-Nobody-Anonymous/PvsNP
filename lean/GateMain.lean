@@ -142,17 +142,16 @@ def main : IO UInt32 := do
   -- Layer 2: the sources of `lean/`.
   let bad₂ ← PvsNP.Gate.checkSources "."
   IO.println s!"gate[sources]: {if bad₂.isEmpty then "PASS" else "FAIL"} — {bad₂.size} offending declaration(s)"
-  -- Layer 3: the machine-grounded restatement must exist, so the development
-  -- keeps at least one complexity-faithful statement of the question.
+  -- Layer 3 checks declaration presence only, not model adequacy.
   let faithful := env.contains `PvsNP.Machines.InP_m &&
     env.contains `PvsNP.Machines.model_is_faithful &&
     env.contains `PvsNP.Classes2.InP_v &&
     env.contains `PvsNP.Classes2.InNP_v &&
     env.contains `PvsNP.Classes2.P_v_subset_NP_v
   IO.println s!"gate[model]: {if faithful then "PASS" else "FAIL"} — \
-machine-grounded P/NP classes present, certified non-vacuous, P ⊆ NP proved"
+experimental class and theorem declarations present (not a model adequacy check)"
   if bad₁.isEmpty && bad₂.isEmpty && faithful then
-    IO.println "gate: PASS — the conjecture is stated, never decided (see PvsNP/Verdict.lean)."
+    IO.println "gate: PASS — no unapproved declaration matched the checked shapes."
     return 0
   else
     for b in bad₁ do IO.println s!"  library offender: {b}"

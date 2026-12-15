@@ -1,6 +1,11 @@
 import PvsNP.Fuel
 import PvsNP.Regression
 
+/-! **Scope correction:** This is an experimental model, not a formalization
+proved equivalent to standard P or NP. See `docs/p-vs-np-model-review.md`.
+In particular, the name `model_is_faithful` does not assert such equivalence.
+-/
+
 /-!
 # PvsNP.Classes2 — P and NP over one machine model, with `P ⊆ NP` proved
 
