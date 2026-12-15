@@ -34,7 +34,7 @@ theorem run_after_advance (m : Machine) :
     intro fuel state next tape prepared h
     simp only [advance, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    rfl
+    simp only [Nat.zero_add]
   | succ steps ih =>
     intro fuel state next tape prepared h
     cases hs : m.lookup state tape.current with
