@@ -251,4 +251,29 @@ theorem compiler_correct_of_preparation (m : Machine) (x c : List Bool)
     _ = run fuel m 0 (Tape.ofInput (x.map bitSymbol)) := by
       simpa using compile_run_equivalent m fuel 0 prepared (Tape.ofInput (x.map bitSymbol)) heq
 
+/-- With both strings empty, the complete prelude reaches the copied program
+in exactly three moves. This covers the edge case but is not the general
+whole-prelude theorem. -/
+theorem prepare_empty_empty (m : Machine) :
+    advance (preparationFuel [] []) (compile m) 0 (Tape.ofInput (pairInput [] [])) =
+      some (offset, ⟨[], .blank, [.blank]⟩) := by
+  rfl
+
+/-- The single stored blank after the head is indistinguishable from the
+infinite blank continuation of the original empty tape. -/
+theorem empty_prepared_equiv :
+    TapeEq ⟨[], .blank, [.blank]⟩ (Tape.ofInput []) := by
+  refine ⟨rfl, ?_, ?_⟩
+  · intro i
+    rfl
+  · simpa using side_append_blanks [] 1
+
+/-- End-to-end correctness for the empty-input, empty-certificate case,
+including the three-transition preparation cost and arbitrary source fuel. -/
+theorem compile_empty_empty_correct (m : Machine) (fuel : Nat) :
+    runInput (compile m) (3 + fuel) (pairInput [] []) = runInput m fuel [] := by
+  have h := compiler_correct_of_preparation m [] [] fuel ⟨[], .blank, [.blank]⟩
+    (prepare_empty_empty m) empty_prepared_equiv
+  simpa [preparationFuel] using h
+
 end PvsNP.FiniteMachine.Preparation
