@@ -232,3 +232,32 @@ not checked a correspondence between the two implementations. The full pinned
 Lean 4.36.0 build and gate passed in
 [CI run 49616978661](https://github.com/Mr-Nobody-Anonymous/PvsNP/actions/runs/49616978661)
 on commit `b980a56`; the gate census was 17.
+
+### Preparation proof stages and tape equivalence
+
+The following are now checked Lean theorems, not merely Python examples:
+
+- `TapeEquivalence.TapeEq` identifies tapes that differ only by extra stored
+  blank cells. Writes and shifts preserve it; `run_eq_of_tapeEq` proves equal
+  results for every fuel. `compile_run_equivalent` extends the earlier relocated
+  execution theorem to equivalent, not just identical, tapes.
+- `Preparation.scan_reaches_separator` proves that the input-scan phase copies
+  an arbitrary bit suffix unchanged and reaches the separator in exactly its
+  length in moves. `erase_reaches_blank` proves that the eraser blanks an
+  arbitrary certificate in exactly its length in moves.
+- `rewind_reaches_marker` proves that the rewind phase crosses any finite run of
+  non-marker symbols unchanged and reaches the marker in exactly that run's
+  length in moves. Separate checked lemmas cover the initial marker, transition
+  at the delimiter, turning at the blank, and restoration of each initial bit.
+- `run_after_advance` connects a completed sequence of move transitions to a
+  subsequent run. `compiler_correct_of_preparation` combines it with relocated
+  execution **assuming** the complete prelude reaches an equivalent tape in
+  `preparationFuel`; it does not discharge that assumption.
+
+Still open: compose these pieces for arbitrary input and certificate, prove the
+exact whole-prelude bound, and establish the class-level polynomial bound and
+general `DeciderToVerifier`. No general prototype `P ⊆ NP`, standard-model
+bridge, or valid SAT reduction is claimed. The full pinned build, tests and gate
+passed on commit `e9753db` in
+[CI run 49627873951](https://github.com/Mr-Nobody-Anonymous/PvsNP/actions/runs/49627873951).
+The gate census remains 17.
