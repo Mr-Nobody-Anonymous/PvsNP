@@ -72,6 +72,25 @@ theorem run_relocated_of_lookup (source target : Machine)
     | move next written direction =>
       simp [run, hlookup, h, relocateAction, ih]
 
+/-- The copied suffix contains the relocated transition for every source
+state, including the default rejection behavior for out-of-range states. -/
+theorem compile_lookup (m : Machine) (state : Nat) (symbol : Symbol) :
+    (compile m).lookup (offset + state) symbol = relocateAction (m.lookup state symbol) := by
+  simp only [Machine.lookup, compile]
+  rw [List.getElem?_append_right (by simp [offset])]
+  simp only [List.length_cons, List.length_nil, Nat.reduceAdd, offset,
+    Nat.add_sub_cancel_left, List.getElem?_map]
+  cases h : m.rows[state]? with
+  | none => rfl
+  | some row => cases symbol <;> rfl
+
+/-- Once execution has entered the copied table on the same tape, the compiled
+machine agrees with the source for any fuel, including rejecting and timing
+out. This does not prove the prelude produces the required tape. -/
+theorem compile_run_relocated (m : Machine) (fuel state : Nat) (tape : Tape) :
+    run fuel (compile m) (offset + state) tape = run fuel m state tape :=
+  run_relocated_of_lookup m (compile m) (compile_lookup m) fuel state tape
+
 /-- Empirical transition-count candidate, not yet proved for all inputs. -/
 def preparationFuel (x c : List Bool) : Nat := 2 * (x.length + c.length) + 3
 
