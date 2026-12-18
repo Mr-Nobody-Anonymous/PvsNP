@@ -391,6 +391,38 @@ theorem compiler_correct_of_preparation (m : Machine) (x c : List Bool)
     _ = run fuel m 0 (Tape.ofInput (x.map bitSymbol)) := by
       simpa using compile_run_equivalent m fuel 0 prepared (Tape.ofInput (x.map bitSymbol)) heq
 
+/-- Complete preparation for empty input and an arbitrary certificate. -/
+theorem prepare_empty (m : Machine) (c : List Bool) :
+    advance (preparationFuel [] c) (compile m) 0 (Tape.ofInput (pairInput [] c)) =
+      some (offset, ⟨[], .blank, List.replicate c.length .blank ++ [.blank]⟩) := by
+  let xs := (List.replicate c.length Symbol.blank).reverse
+  have hxs : ∀ symbol ∈ xs, symbol ≠ .separator := by
+    simp [xs]
+  have hr := turn_rewind_restore_empty m xs hxs
+  have hc : preparationFuel [] c = (1 + c.length) + (1 + (xs.length + 1)) := by
+    simp [preparationFuel, xs]
+    omega
+  rw [hc, advance_add, start_empty_then_erase]
+  simpa [xs] using hr
+
+/-- Empty-input preparation leaves only explicit blank cells on the right. -/
+theorem empty_prepared_equiv_all (c : List Bool) :
+    TapeEq ⟨[], .blank, List.replicate c.length .blank ++ [.blank]⟩ (Tape.ofInput []) := by
+  refine ⟨rfl, ?_, ?_⟩
+  · intro i; rfl
+  · intro i
+    simp only [Tape.ofInput]
+    have h := side_append_blanks [] (c.length + 1) i
+    simpa [List.replicate_succ, List.append_assoc] using h
+
+/-- The compiled verifier agrees for empty input, every certificate, and
+arbitrary simulation fuel. -/
+theorem compile_empty_correct (m : Machine) (c : List Bool) (fuel : Nat) :
+    runInput (compile m) (preparationFuel [] c + fuel) (pairInput [] c) =
+      runInput m fuel [] := by
+  exact compiler_correct_of_preparation m [] c fuel _ (prepare_empty m c)
+    (empty_prepared_equiv_all c)
+
 /-- With both strings empty, the complete prelude reaches the copied program
 in exactly three moves. This covers the edge case but is not the general
 whole-prelude theorem. -/
