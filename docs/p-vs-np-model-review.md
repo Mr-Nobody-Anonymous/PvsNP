@@ -298,6 +298,9 @@ finite-machine sources; the audited results are `deciderToVerifier`,
   (fuel = transition lookups, four-symbol tape, halting on invalid states) to a
   published formalization such as the lean-dojo `TM2` development, and no
   polynomial-overhead simulation to a binary or random-access model is proved.
+  Even an internal restatement of the zipper as a total cell map on `Int` is not
+  currently checked: an attempt at that bridge in this branch did not close its
+  shift lemmas and was withdrawn rather than left unproved.
 - **Cook–Levin against these definitions**: this repository's `Reduction.lean`
   is the earlier machine-free construction; no reduction from SAT to `InP` over
   the finite-table classes is proved here.
