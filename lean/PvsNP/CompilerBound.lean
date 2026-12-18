@@ -37,7 +37,9 @@ theorem run_add_of_halts (m : Machine) :
     have h1 : run (fuel + extra) m state tape = some answer := ih state tape answer h
     have h2 : run (fuel + extra + 1) m state tape = some answer :=
       run_succ_of_halts m (fuel + extra) state tape answer h1
-    simpa [Nat.add_succ] using h2
+    have he : fuel + (extra + 1) = fuel + extra + 1 := by omega
+    rw [he]
+    exact h2
 
 /-- A halting answer is preserved by any larger amount of fuel. -/
 theorem runInput_le_of_halts {m : Machine} {f g : Nat} (hfg : f ≤ g)
