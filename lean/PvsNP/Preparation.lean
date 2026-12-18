@@ -486,6 +486,82 @@ theorem compile_empty_correct (m : Machine) (c : List Bool) (fuel : Nat) :
   exact compiler_correct_of_preparation m [] c fuel _ (prepare_empty m c)
     (empty_prepared_equiv_all c)
 
+/-- The exact tape left by the prelude for an arbitrary subject and certificate. -/
+def preparedTape (x c : List Bool) : Tape :=
+  match x with
+  | [] => ⟨[], .blank, List.replicate c.length .blank ++ [.blank]⟩
+  | false :: rest =>
+    ⟨[], .zero, rest.map bitSymbol ++ (.blank :: List.replicate c.length .blank) ++ [.blank]⟩
+  | true :: rest =>
+    ⟨[], .one, rest.map bitSymbol ++ (.blank :: List.replicate c.length .blank) ++ [.blank]⟩
+
+/-- The complete prelude runs in exactly `preparationFuel` transitions for every
+subject and certificate, including both empty cases. -/
+theorem prepare_general (m : Machine) (x c : List Bool) :
+    advance (preparationFuel x c) (compile m) 0 (Tape.ofInput (pairInput x c)) =
+      some (offset, preparedTape x c) := by
+  cases x with
+  | nil => exact prepare_empty m c
+  | cons b rest => cases b
+    · exact prepare_zero m rest c
+    · exact prepare_one m rest c
+
+/-- Appending a cell that is blank does not change any observed symbol. -/
+theorem side_append_blank_suffix (extra : List Symbol)
+    (hblank : ∀ s ∈ extra, s = .blank) : ∀ l : List Symbol, SideEq (l ++ extra) l := by
+  induction extra with
+  | nil => intro l; simp
+  | cons a rest ih =>
+    intro l
+    have ha : a = .blank := hblank a (by simp)
+    have hrest : ∀ s ∈ rest, s = .blank := fun s hs => hblank s (by simp [hs])
+    have h1 : SideEq (l ++ (a :: rest)) (l ++ [a]) := by
+      simpa [List.append_assoc] using ih hrest (l ++ [a])
+    have h2 : SideEq (l ++ [a]) l := by
+      have hone : l ++ [a] = l ++ List.replicate 1 Symbol.blank := by rw [ha]; rfl
+      rw [hone]
+      exact side_append_blanks l 1
+    intro i
+    exact (h1 i).trans (h2 i)
+
+/-- Every symbol of one marker followed by blanks and a trailing blank is blank. -/
+theorem blank_cons_replicate_append_blank (n : Nat) :
+    ∀ s ∈ (Symbol.blank :: List.replicate n Symbol.blank) ++ [Symbol.blank], s = .blank := by
+  intro s hs
+  simp only [List.mem_append, List.mem_cons, List.mem_replicate] at hs
+  rcases hs with rfl | ⟨rfl, _⟩ | rfl <;> rfl
+
+/-- The prepared tape is indistinguishable from the subject-only input tape. -/
+theorem preparedTape_equiv (x c : List Bool) :
+    TapeEq (preparedTape x c) (Tape.ofInput (x.map bitSymbol)) := by
+  cases x with
+  | nil => exact empty_prepared_equiv_all c
+  | cons b rest =>
+    cases b
+    · refine ⟨rfl, ?_, ?_⟩
+      · intro i; rfl
+      · intro i
+        have h := side_append_blank_suffix
+          ((Symbol.blank :: List.replicate c.length Symbol.blank) ++ [Symbol.blank])
+          (blank_cons_replicate_append_blank c.length) (rest.map bitSymbol) i
+        simpa [preparedTape, Tape.ofInput, List.append_assoc] using h
+    · refine ⟨rfl, ?_, ?_⟩
+      · intro i; rfl
+      · intro i
+        have h := side_append_blank_suffix
+          ((Symbol.blank :: List.replicate c.length Symbol.blank) ++ [Symbol.blank])
+          (blank_cons_replicate_append_blank c.length) (rest.map bitSymbol) i
+        simpa [preparedTape, Tape.ofInput, List.append_assoc] using h
+
+/-- The compiled verifier agrees with the source decider for every subject,
+certificate, and amount of simulation fuel. The prepended cost is exactly
+`preparationFuel x c`. -/
+theorem compile_correct (m : Machine) (x c : List Bool) (fuel : Nat) :
+    runInput (compile m) (preparationFuel x c + fuel) (pairInput x c) =
+      runInput m fuel (x.map bitSymbol) :=
+  compiler_correct_of_preparation m x c fuel _
+    (prepare_general m x c) (preparedTape_equiv x c)
+
 /-- With both strings empty, the complete prelude reaches the copied program
 in exactly three moves. This covers the edge case but is not the general
 whole-prelude theorem. -/
