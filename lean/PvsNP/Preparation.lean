@@ -405,6 +405,42 @@ theorem prepare_empty (m : Machine) (c : List Bool) :
   rw [hc, advance_add, start_empty_then_erase]
   simpa [xs] using hr
 
+/-- Complete preparation for a zero-leading input and an arbitrary certificate. -/
+theorem prepare_zero (m : Machine) (input c : List Bool) :
+    advance (preparationFuel (false :: input) c) (compile m) 0
+      (Tape.ofInput (pairInput (false :: input) c)) =
+      some (offset, ⟨[], .zero, input.map bitSymbol ++
+        (.blank :: List.replicate c.length .blank) ++ [.blank]⟩) := by
+  let xs := (List.replicate c.length Symbol.blank).reverse ++
+    (.blank :: (input.map bitSymbol).reverse)
+  have hxs : ∀ symbol ∈ xs, symbol ≠ .separator := by
+    simp [xs, List.mem_append, bitSymbol]
+  have hr := turn_rewind_restore_zero m xs hxs
+  have hc : preparationFuel (false :: input) c =
+      (1 + (input.length + 1 + c.length)) + (1 + (xs.length + 1)) := by
+    simp [preparationFuel, xs]
+    omega
+  rw [hc, advance_add, start_zero_then_erase]
+  simpa [xs, List.append_assoc] using hr
+
+/-- Complete preparation for a one-leading input and an arbitrary certificate. -/
+theorem prepare_one (m : Machine) (input c : List Bool) :
+    advance (preparationFuel (true :: input) c) (compile m) 0
+      (Tape.ofInput (pairInput (true :: input) c)) =
+      some (offset, ⟨[], .one, input.map bitSymbol ++
+        (.blank :: List.replicate c.length .blank) ++ [.blank]⟩) := by
+  let xs := (List.replicate c.length Symbol.blank).reverse ++
+    (.blank :: (input.map bitSymbol).reverse)
+  have hxs : ∀ symbol ∈ xs, symbol ≠ .separator := by
+    simp [xs, List.mem_append, bitSymbol]
+  have hr := turn_rewind_restore_one m xs hxs
+  have hc : preparationFuel (true :: input) c =
+      (1 + (input.length + 1 + c.length)) + (1 + (xs.length + 1)) := by
+    simp [preparationFuel, xs]
+    omega
+  rw [hc, advance_add, start_one_then_erase]
+  simpa [xs, List.append_assoc] using hr
+
 /-- Empty-input preparation leaves only explicit blank cells on the right. -/
 theorem empty_prepared_equiv_all (c : List Bool) :
     TapeEq ⟨[], .blank, List.replicate c.length .blank ++ [.blank]⟩ (Tape.ofInput []) := by
