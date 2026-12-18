@@ -2,10 +2,58 @@ import itertools
 import unittest
 from experiments.finite_machine import (Symbol as S, Halt, Move, pair_input,
                                         decode_pair, run, compile_initial_halt,
-                                        compile_one_right, reference_verifier, compile_verifier)
+                                        compile_one_right, reference_verifier, compile_verifier,
+                                        advance, preparation_fuel)
 
 
 class FiniteMachineTests(unittest.TestCase):
+    def test_prepared_tape_after_exact_prelude_fuel(self):
+        """Cross-check the Lean theorem `prepare_general` on random machines."""
+        import random
+        rng = random.Random(20261130)
+        subjects = [[], [False], [True], [True, False], [False, False, True]]
+        certificates = [[], [True], [False, True], [True, True, False]]
+        for _ in range(30):
+            rows = [[Move(rng.randrange(3), rng.choice(list(S)), rng.choice((-1, 0, 1)))
+                     for _ in S] for _ in range(rng.randrange(1, 4))]
+            verifier = compile_verifier(rows)
+            for x in subjects:
+                for c in certificates:
+                    state, head, tape, answer = advance(
+                        verifier, pair_input(x, c), preparation_fuel(x, c))
+                    self.assertIsNone(answer)
+                    self.assertEqual(state, 9)
+                    self.assertEqual(head, 0)
+                    width = max(tape) if tape else -1
+                    visible = [tape.get(i, S.BLANK) for i in range(width + 1)]
+                    expected = [S.ONE if bit else S.ZERO for bit in x]
+                    self.assertEqual(visible[:len(expected)], expected)
+                    self.assertTrue(all(cell == S.BLANK for cell in visible[len(expected):]))
+
+    def test_compiled_verifier_agrees_after_prelude(self):
+        """Cross-check the Lean theorem `compile_correct` at prelude fuel + d."""
+        import random
+        rng = random.Random(424242)
+        for _ in range(25):
+            rows = [[Move(rng.randrange(3), rng.choice(list(S)), rng.choice((-1, 0, 1)))
+                     for _ in S] for _ in range(rng.randrange(1, 4))]
+            verifier = compile_verifier(rows)
+            for x in ([], [True], [False, True], [True, True, True]):
+                for c in ([], [True], [False, False]):
+                    for extra in (0, 1, 7, 40):
+                        self.assertEqual(
+                            run(verifier, pair_input(x, c), preparation_fuel(x, c) + extra),
+                            run(rows, [S.ONE if bit else S.ZERO for bit in x], extra))
+
+    def test_prelude_cost_fits_verifier_clock(self):
+        """Numeric instances of the Lean bound `preparation_bound`."""
+        for n in range(6):
+            for m in range(6):
+                x, c = [True] * n, [False] * m
+                for k in range(5):
+                    self.assertLessEqual(preparation_fuel(x, c) + (n + 2) ** k,
+                                         (n + m + 2) ** (k + 3))
+
     def test_pair_roundtrip_and_injective_exhaustive(self):
         strings = [list(x) for n in range(6) for x in itertools.product((False, True), repeat=n)]
         seen = set()

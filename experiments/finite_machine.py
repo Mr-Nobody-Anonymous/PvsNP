@@ -88,6 +88,35 @@ def run(rows, input_symbols, fuel):
     return None
 
 
+def preparation_fuel(x, certificate):
+    """Transitions the compiled prelude needs, mirroring Lean `preparationFuel`."""
+    return 2 * (len(x) + len(certificate)) + 3
+
+
+def advance(rows, input_symbols, steps):
+    """Execute exactly `steps` transitions, exposing the intermediate configuration.
+
+    Unlike `run`, this returns the configuration after the requested number of
+    transitions instead of stopping early on a halting row; `answer` is set only
+    if a halting row was reached sooner. It mirrors the Lean iterator `advance`.
+    """
+    if steps < 0:
+        raise ValueError('negative fuel')
+    tape = {i: symbol for i, symbol in enumerate(input_symbols)}
+    state, head, answer = 0, 0, None
+    taken = 0
+    while taken < steps:
+        symbol = tape.get(head, Symbol.BLANK)
+        action = rows[state][symbol] if state < len(rows) else Halt(False)
+        taken += 1
+        if isinstance(action, Halt):
+            answer = action.answer
+            break
+        tape[head] = action.write
+        state, head = action.state, head + action.direction
+    return state, head, tape, answer
+
+
 def reference_verifier(rows, encoded_pair, fuel):
     """Semantic reference, not a compiled finite-table verifier.
 

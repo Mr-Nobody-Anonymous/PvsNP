@@ -9,6 +9,9 @@ Run with `lake exe test` (or `lake test`).
 
 open PvsNP
 open PvsNP.Search
+open PvsNP.FiniteMachine
+open PvsNP.FiniteMachine.Preparation
+open PvsNP.FiniteMachine.VerifierCompiler
 
 def checks : List (String × Bool) :=
   [ ("parity3 (0x96) has DP min size 14", minSizeDp parity3 == 14),
@@ -68,6 +71,30 @@ def checks : List (String × Bool) :=
     ("TM: halting is absorbing — fuel 1 and fuel 9 both report the halted tape",
       (TM.runFuel 1 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 3) 0).isSome
         && (TM.runFuel 9 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 3) 0).isSome)
+    -- Compiled verifier: executable spot checks of the checked prelude theorems
+    ("compiled prelude: empty subject and two-bit certificate reach state 9",
+      match advance (preparationFuel [] [true, false]) (compile returnToFirst) 0
+          (Tape.ofInput (pairInput [] [true, false])) with
+      | some (state, tape) =>
+        state == VerifierCompiler.offset && tape.left == []
+          && tape.current == Symbol.blank
+          && tape.right == [Symbol.blank, Symbol.blank, Symbol.blank]
+      | none => false),
+    ("compiled prelude: one-bit subject and blank certificate restore the bit",
+      match advance (preparationFuel [true] [false]) (compile returnToFirst) 0
+          (Tape.ofInput (pairInput [true] [false])) with
+      | some (state, tape) =>
+        state == VerifierCompiler.offset && tape.left == []
+          && tape.current == Symbol.one
+          && tape.right == [Symbol.blank, Symbol.blank, Symbol.blank]
+      | none => false),
+    ("compiled verifier agrees with the source at prelude fuel plus six",
+      runInput (compile returnToFirst) (preparationFuel [true] [false] + 6)
+          (pairInput [true] [false])
+        == runInput returnToFirst 6 [bitSymbol true]),
+    ("prelude cost plus clock fits the verifier clock (spot check)",
+      preparationFuel [true, true, true] [false] + (3 + 2) ^ 2
+        ≤ (3 + 1 + 2) ^ (2 + 3))
   ]
 
 def main : IO UInt32 := do
