@@ -70,7 +70,7 @@ def checks : List (String × Bool) :=
     -- Fuel semantics
     ("TM: halting is absorbing — fuel 1 and fuel 9 both report the halted tape",
       (TM.runFuel 1 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 3) 0).isSome
-        && (TM.runFuel 9 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 3) 0).isSome)
+        && (TM.runFuel 9 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 3) 0).isSome),
     -- Compiled verifier: executable spot checks of the checked prelude theorems
     ("compiled prelude: empty subject and two-bit certificate reach state 9",
       match advance (preparationFuel [] [true, false]) (compile returnToFirst) 0
