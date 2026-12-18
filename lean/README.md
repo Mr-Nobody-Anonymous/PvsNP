@@ -31,7 +31,13 @@ Built and tested with **Lean 4.36.0**, zero `sorry`, on 30 November 2026.
 | `PvsNP/Fuel.lean` | machine semantics: `runFuel_succ_eq`, `AgreeUpTo`, **simulation lemma `runFuel_agree_answer`**, `runFuel_halting_mono`, `runFuel_unique`, core-only `powPos`/`zeroAddLe` | ✅ proved |
 | `PvsNP/Classes2.lean` | **second-generation model**: `InP_v` / `InNP_v` over one tape semantics with a certificate tape above the verifier's bound; **`P_v_subset_NP_v : InP_v L → InNP_v L`**; `PneNP_v`, `PeNP_v`, `LastMile_v`; diagonal strictness; bridge lemmas to the cost model | ✅ proved (question open) |
 | `PvsNP/Machines.lean` | first-generation machine model: `InP_m` / `InNP_m`, `model_is_faithful`, `P_subset_NP_obligation` (the obligation `Classes2` discharges) | ✅ proved (obligation superseded) |
-| `TestMain.lean` | 28 runtime assertions cross-validating `experiments.py` | ✅ 28/28 PASS |
+| `PvsNP/FiniteMachine.lean` | prototype finite-table machine: four-symbol two-way zipper tape, halting/timeout, canonical pair encoding, prototype `InP`/`InNP`, `DeciderToVerifier` | ✅ proved (classes experimental) |
+| `PvsNP/Simulator.lean` | semantic step iterator agrees with `run` for arbitrary fuel; reference verifier correctness | ✅ proved |
+| `PvsNP/TapeEquivalence.lean` | extensional tape equivalence up to stored blanks, preserved by writes/shifts/runs | ✅ proved |
+| `PvsNP/VerifierCompiler.lean` | nine-state prelude plus relocated source table; relocated execution equals the source for arbitrary fuel | ✅ proved |
+| `PvsNP/Preparation.lean` | **whole prelude proved for every input and certificate**, including empty cases, in exactly `2 * (x.length + c.length) + 3` transitions; `compile_correct` | ✅ proved |
+| `PvsNP/CompilerBound.lean` | fuel bound `preparationFuel + (n + 2) ^ k ≤ (n + m + 2) ^ (k + 3)`; unconditional `DeciderToVerifier`; prototype `InP ⊆ InNP` | ✅ proved (prototype classes only) |
+| `TestMain.lean` | 32 runtime assertions cross-validating `experiments.py`, including the compiled prelude | ✅ 32/32 PASS |
 
 ## Machine-checked results
 
