@@ -341,6 +341,38 @@ theorem turn_one (m : Machine) (left right : List Symbol) :
       some (8, tapeFromLeft left (.blank :: right)) := by
   cases left <;> rfl
 
+/-- A completed erase phase can turn, rewind across arbitrary non-marker
+cells, and restore the first symbol. The result records all trailing cells. -/
+theorem turn_rewind_restore_empty (m : Machine) (xs : List Symbol)
+    (hxs : ∀ symbol ∈ xs, symbol ≠ .separator) :
+    advance (1 + (xs.length + 1)) (compile m) 3
+      (tapeFrom (xs ++ [.separator]) []) =
+      some (offset, ⟨[], .blank, xs.reverse ++ [.blank]⟩) := by
+  rw [advance_add]
+  change (advance 1 (compile m) 3 ⟨xs ++ [.separator], .blank, []⟩).bind _ = _
+  rw [turn_empty]
+  simpa using rewind_restore_empty m xs [.blank] hxs
+
+theorem turn_rewind_restore_zero (m : Machine) (xs : List Symbol)
+    (hxs : ∀ symbol ∈ xs, symbol ≠ .separator) :
+    advance (1 + (xs.length + 1)) (compile m) 4
+      (tapeFrom (xs ++ [.separator]) []) =
+      some (offset, ⟨[], .zero, xs.reverse ++ [.blank]⟩) := by
+  rw [advance_add]
+  change (advance 1 (compile m) 4 ⟨xs ++ [.separator], .blank, []⟩).bind _ = _
+  rw [turn_zero]
+  simpa using rewind_restore_zero m xs [.blank] hxs
+
+theorem turn_rewind_restore_one (m : Machine) (xs : List Symbol)
+    (hxs : ∀ symbol ∈ xs, symbol ≠ .separator) :
+    advance (1 + (xs.length + 1)) (compile m) 5
+      (tapeFrom (xs ++ [.separator]) []) =
+      some (offset, ⟨[], .one, xs.reverse ++ [.blank]⟩) := by
+  rw [advance_add]
+  change (advance 1 (compile m) 5 ⟨xs ++ [.separator], .blank, []⟩).bind _ = _
+  rw [turn_one]
+  simpa using rewind_restore_one m xs [.blank] hxs
+
 /-- If the prelude is shown to reach the relocated state on an equivalent tape
 within the candidate fuel, then the compiled verifier agrees with the source.
 The two premises are still the unproved whole-prelude invariant. -/
