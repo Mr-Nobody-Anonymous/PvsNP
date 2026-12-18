@@ -413,7 +413,7 @@ theorem empty_prepared_equiv_all (c : List Bool) :
   · intro i
     simp only [Tape.ofInput]
     have h := side_append_blanks [] (c.length + 1) i
-    simpa [List.replicate_succ, List.append_assoc] using h
+    simpa [List.replicate_add] using h
 
 /-- The compiled verifier agrees for empty input, every certificate, and
 arbitrary simulation fuel. -/
