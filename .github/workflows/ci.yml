@@ -59,12 +59,27 @@ jobs:
       - name: No sorry or axioms in the finite-machine sources
         working-directory: lean
         run: |
-          files="PvsNP/FiniteMachine.lean PvsNP/Simulator.lean PvsNP/TapeEquivalence.lean PvsNP/VerifierCompiler.lean PvsNP/Preparation.lean PvsNP/CompilerBound.lean"
-          if grep -nE "\bsorry\b|^axiom " $files; then
-            echo "::error::sorry or axiom declaration found in the finite-machine sources"
-            exit 1
-          fi
-          echo "no sorry and no axiom declarations in the finite-machine sources"
+          python3 - <<'PY'
+          import re, sys
+          files = ["PvsNP/FiniteMachine.lean", "PvsNP/Simulator.lean",
+                   "PvsNP/TapeEquivalence.lean", "PvsNP/VerifierCompiler.lean",
+                   "PvsNP/Preparation.lean", "PvsNP/CompilerBound.lean"]
+          def strip_comments(text):
+              text = re.sub(r"/-.*?-/", "", text, flags=re.S)
+              return re.sub(r"--[^\n]*", "", text)
+          offences = []
+          for name in files:
+              body = strip_comments(open(name, encoding="utf-8").read())
+              for lineno, line in enumerate(body.splitlines(), 1):
+                  if re.search(r"\bsorry\b", line):
+                      offences.append(f"{name}:{lineno}: sorry")
+                  if re.match(r"\s*axiom\s", line):
+                      offences.append(f"{name}:{lineno}: axiom")
+          if offences:
+              print("::error::sorry or axiom outside comments: " + "; ".join(offences[:5]))
+              sys.exit(1)
+          print("no sorry and no axiom declarations outside comments in the finite-machine sources")
+          PY
 
       - name: Report gate census (also proves the gate output is visible)
         working-directory: lean
