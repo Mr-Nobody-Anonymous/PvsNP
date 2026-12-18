@@ -37,6 +37,18 @@ is a theorem about those experimental definitions, not a proof of standard
 faithfulness: its conclusion only gives a conditional diagonal separation from
 the cost model.
 
+A separate prototype under `lean/PvsNP/` (`FiniteMachine`, `Simulator`,
+`TapeEquivalence`, `VerifierCompiler`, `Preparation`, `CompilerBound`) now has
+the following machine-checked results: an arbitrary-fuel simulator equivalence,
+a finite-table verifier compiler whose nine-state prelude is proved correct for
+**every** input and certificate (including both empty cases) in exactly
+`2 * (input.length + certificate.length) + 3` transitions, a polynomial bound
+`preparationFuel x c + (x.length + 2) ^ k ≤ (x.length + c.length + 2) ^ (k + 3)`,
+and hence an unconditional `DeciderToVerifier` and `InP ⊆ InNP` **for those
+prototype class definitions**. No theorem relates those classes to standard P and
+NP, so this is a consistency check on the definitions, not a proof of the
+standard inclusion and certainly not a resolution of P vs NP.
+
 The repository's SAT encoding is not a Cook–Levin reduction. The no-solution
 gate checks specified declaration shapes and source patterns; it does not certify
 that definitions mean the intended mathematical concepts or prove the absence

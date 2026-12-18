@@ -254,10 +254,55 @@ The following are now checked Lean theorems, not merely Python examples:
   execution **assuming** the complete prelude reaches an equivalent tape in
   `preparationFuel`; it does not discharge that assumption.
 
-Still open: compose these pieces for arbitrary input and certificate, prove the
-exact whole-prelude bound, and establish the class-level polynomial bound and
-general `DeciderToVerifier`. No general prototype `P ⊆ NP`, standard-model
-bridge, or valid SAT reduction is claimed. The full pinned build, tests and gate
-passed on commit `e9753db` in
-[CI run 49627873951](https://github.com/Mr-Nobody-Anonymous/PvsNP/actions/runs/49627873951).
-The gate census remains 17.
+### Whole-prelude composition, cost, and the class-level bound
+
+The composition that was open above is now machine-checked for **every** input
+and certificate, including both empty cases:
+
+- `Preparation.prepare_empty`, `prepare_zero`, `prepare_one` compose the initial
+  marker, the scan, delimiter removal, certificate erasure, the turn, the rewind
+  and the first-symbol restoration, each with the exact combined transition
+  count. `prepare_general` covers an arbitrary pair by case analysis on the
+  subject, so no fixed-size input is special-cased.
+- `Preparation.preparedTape_equiv` shows the resulting tape is extensionally
+  equivalent to `Tape.ofInput (x.map bitSymbol)`: the stored cells are the
+  subject bits followed only by blanks.
+- `Preparation.compile_correct` therefore states, with no hypothesis left over,
+  that for all `x`, `c` and `fuel`:
+  `runInput (compile m) (preparationFuel x c + fuel) (pairInput x c) =
+   runInput m fuel (x.map bitSymbol)`, with
+  `preparationFuel x c = 2 * (x.length + c.length) + 3`.
+- `CompilerBound.preparation_bound` proves
+  `preparationFuel x c + (x.length + 2) ^ k ≤ (x.length + c.length + 2) ^ (k + 3)`,
+  so the prelude plus a `(n + 2) ^ k` decider clock is itself polynomial in the
+  encoded pair length. `CompilerBound.deciderToVerifier` discharges the explicit
+  obligation `DeciderToVerifier` with exponent `k + 3`, and
+  `CompilerBound.P_subset_NP_prototype` is unconditional **for the prototype
+  class definitions** `InP` and `InNP`.
+
+That last point is the important scope limit: `InP`/`InNP` here are defined by
+`(length + 2) ^ k` fuel over the finite-table machine. Nothing in this repository
+proves those classes coincide with standard P and NP, so
+`P_subset_NP_prototype` is a sanity check on the definitions, **not** a proof of
+the standard inclusion, and no statement about P versus NP follows.
+
+CI now also fails if a `sorry` appears among the audited declarations
+(`sorryAx` in the build log) or if a `sorry`/`axiom` declaration is added to the
+finite-machine sources; the audited results are `deciderToVerifier`,
+`P_subset_NP_prototype`, `preparation_bound`, `compile_correct` and
+`prepare_general`.
+
+### What remains open
+
+- **Standard-model equivalence**: no theorem relates this finite-table machine
+  (fuel = transition lookups, four-symbol tape, halting on invalid states) to a
+  published formalization such as the lean-dojo `TM2` development, and no
+  polynomial-overhead simulation to a binary or random-access model is proved.
+- **Cook–Levin against these definitions**: this repository's `Reduction.lean`
+  is the earlier machine-free construction; no reduction from SAT to `InP` over
+  the finite-table classes is proved here.
+- **The conjecture itself**: `PneNP` remains open; the gate census of 17 counts
+  conjecture-mentioning declarations, not solved problems or progress.
+
+P vs NP remains unsolved. The full pinned build, gate, axiom audit and tests are
+recorded in the CI run linked from `README.md`.
