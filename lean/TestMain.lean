@@ -93,8 +93,8 @@ def checks : List (String × Bool) :=
           (pairInput [true] [false])
         == runInput returnToFirst 6 [bitSymbol true]),
     ("prelude cost plus clock fits the verifier clock (spot check)",
-      preparationFuel [true, true, true] [false] + (3 + 2) ^ 2
-        ≤ (3 + 1 + 2) ^ (2 + 3))
+      decide (preparationFuel [true, true, true] [false] + (3 + 2) ^ 2
+        ≤ (3 + 1 + 2) ^ (2 + 3)))
   ]
 
 def main : IO UInt32 := do
