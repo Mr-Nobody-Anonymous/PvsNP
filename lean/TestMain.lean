@@ -36,7 +36,7 @@ def preludeBound : Bool :=
   decide (preparationFuel [true, true, true] [false] + (3 + 2) ^ 2
     ≤ (3 + 1 + 2) ^ (2 + 3))
 
-def checks : List (String × Bool) :=
+def checksOld : List (String × Bool) :=
   [ ("parity3 (0x96) has DP min size 14", minSizeDp parity3 == 14),
     ("majority3 (0xe8) has DP min size 6", minSizeDp majority3 == 6),
     ("variable leaves have size 0", minSizeDp v0 == 0 && minSizeDp v1 == 0
@@ -94,12 +94,15 @@ def checks : List (String × Bool) :=
     ("TM: halting is absorbing — fuel 1 and fuel 9 both report the halted tape",
       (TM.runFuel 1 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 3) 0).isSome
         && (TM.runFuel 9 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 3) 0).isSome),
-    -- Compiled verifier: executable spot checks of the checked prelude theorems
-    ("compiled prelude: empty subject and two-bit certificate reach state 9", preludeEmpty),
+  ]
+
+def checksNew : List (String × Bool) :=
+  [ ("compiled prelude: empty subject and two-bit certificate reach state 9", preludeEmpty),
     ("compiled prelude: one-bit subject and blank certificate restore the bit", preludeOne),
     ("compiled verifier agrees with the source at prelude fuel plus six", preludeAgrees),
-    ("prelude cost plus clock fits the verifier clock (spot check)", preludeBound)
-  ]
+    ("prelude cost plus clock fits the verifier clock (spot check)", preludeBound) ]
+
+def checks : List (String × Bool) := checksOld ++ checksNew
 
 def main : IO UInt32 := do
   let mut failed := 0
