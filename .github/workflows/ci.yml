@@ -9,7 +9,7 @@ jobs:
   lean:
     name: Lean 4.36.0 build and test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -43,6 +43,12 @@ jobs:
       - name: Run Lean tests
         working-directory: lean
         run: lake exe test
+
+      - name: Axiom audit (elaboration-time; fails on sorryAx)
+        working-directory: lean
+        run: |
+          set -o pipefail
+          lake env lean PvsNP/AxiomAudit.lean 2>&1 | tee /tmp/axiom-audit.log
 
       - name: Axiom audit of the compiler results
         working-directory: lean

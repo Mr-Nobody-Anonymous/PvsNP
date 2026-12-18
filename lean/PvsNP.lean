@@ -24,4 +24,3 @@ import PvsNP.Simulator
 import PvsNP.VerifierCompiler
 import PvsNP.Preparation
 import PvsNP.CompilerBound
-import PvsNP.AxiomAudit
