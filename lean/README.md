@@ -1,3 +1,5 @@
+> **Model correction:** These definitions are experimental and are not proved equivalent to standard P/NP. The certificate is unreachable in `Classes2` and the right-only machine is too weak. See [the model review](../docs/p-vs-np-model-review.md). Earlier claims below are historical.
+
 # PvsNP — a Lean 4 formalization of the P vs NP attempt
 
 Companion to **`../docs/p-vs-np-attempt.md`** (the "solve it through all means" survey).

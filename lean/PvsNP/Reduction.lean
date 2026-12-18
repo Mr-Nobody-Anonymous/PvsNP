@@ -1,5 +1,10 @@
 import PvsNP.SAT
 
+/-! **Scope correction:** This is an experimental model, not a formalization
+proved equivalent to standard P or NP. See `docs/p-vs-np-model-review.md`.
+In particular, the name `model_is_faithful` does not assert such equivalence.
+-/
+
 /-!
 # PvsNP.Reduction — Cook–Levin, redesigned so it does not need a machine
 

@@ -186,13 +186,13 @@ run_cmd do
   if !broken.isEmpty then
     throwError "gateNoSolution: FAIL — gutted definition(s) (statement no longer \
 expresses the problem): {broken}"
-  -- (4) Confirm the machine-grounded restatement is present and is a real class.
+  -- (4) Confirm experimental declarations are present; this is not an adequacy check.
   if !env.contains `PvsNP.Machines.InP_m then
     throwError "gateNoSolution: FAIL — the machine-grounded class `Machines.InP_m` \
-is missing; without it the development has no complexity-faithful statement."
+is missing; the experimental declaration is required by this gate."
   if !env.contains `PvsNP.Machines.model_is_faithful then
     throwError "gateNoSolution: FAIL — `Machines.model_is_faithful` is missing; \
-the machine model is no longer certified strictly narrower than the cost model."
+the experimental diagonal theorem declaration is required by this gate."
   -- (5) Confirm the second-generation model: two classes over one tape semantics,
   -- and that `P ⊆ NP` is a proved theorem rather than a named obligation.
   if !env.contains `PvsNP.Classes2.InP_v then
@@ -203,17 +203,14 @@ tape model (Steps 1–2 of the plan) is gone."
 class of the paired tape model is gone."
   if !env.contains `PvsNP.Classes2.P_v_subset_NP_v then
     throwError "gateNoSolution: FAIL — `Classes2.P_v_subset_NP_v` is missing; \
-`P ⊆ NP` must remain a proved theorem, not an obligation."
+the inclusion theorem for the experimental classes is required by this gate."
   if !env.contains `PvsNP.TM.runFuel_agree_answer then
     throwError "gateNoSolution: FAIL — `TM.runFuel_agree_answer` is missing; the \
-simulation lemma is what makes `P ⊆ NP` non-circular."
+simulation lemma is required by this gate."
   if bad.isEmpty then
-    logInfo "gateNoSolution: PASS — no declaration decides PneNP or PeNP. \
-Shape is intact (PneNP/PeNP use InP/InNP) but shape is not meaning: \
-Regression.everything_inP proves the cost model accepts every language. \
-The faithful restatement is Classes2.InP_v / Classes2.InNP_v over one tape \
-semantics, and Machines.model_is_faithful certifies it is strictly narrower than \
-the cost model — checked above.  `Classes2.P_v_subset_NP_v` proves P ⊆ NP; the \
-simulation lemma `TM.runFuel_agree_answer` is what keeps that proof honest."
+    logInfo "gateNoSolution: PASS — no unapproved declaration matched the checked \
+shapes. The cost model is degenerate and the experimental machine classes \
+are not proved equivalent to standard P/NP; declaration presence is not an \
+adequacy check. See docs/p-vs-np-model-review.md."
   else
     throwError "gateNoSolution: FAIL — decl(s) decide the conjecture: {bad}"
