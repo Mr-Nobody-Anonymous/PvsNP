@@ -13,6 +13,29 @@ open PvsNP.FiniteMachine
 open PvsNP.FiniteMachine.Preparation
 open PvsNP.FiniteMachine.VerifierCompiler
 
+/-- Configuration after the exact prelude fuel, as a decidable tuple. -/
+def preludeConfig (x c : List Bool) : Option (Nat × List Symbol × Symbol × List Symbol) :=
+  (advance (preparationFuel x c) (compile returnToFirst) 0 (Tape.ofInput (pairInput x c))).map
+    (fun p => (p.1, p.2.left, p.2.current, p.2.right))
+
+def preludeEmpty : Bool :=
+  preludeConfig [] [true, false]
+    == some (VerifierCompiler.offset, [], Symbol.blank,
+      [Symbol.blank, Symbol.blank, Symbol.blank])
+
+def preludeOne : Bool :=
+  preludeConfig [true] [false]
+    == some (VerifierCompiler.offset, [], Symbol.one,
+      [Symbol.blank, Symbol.blank, Symbol.blank])
+
+def preludeAgrees : Bool :=
+  runInput (compile returnToFirst) (preparationFuel [true] [false] + 6) (pairInput [true] [false])
+    == runInput returnToFirst 6 [bitSymbol true]
+
+def preludeBound : Bool :=
+  decide (preparationFuel [true, true, true] [false] + (3 + 2) ^ 2
+    ≤ (3 + 1 + 2) ^ (2 + 3))
+
 def checks : List (String × Bool) :=
   [ ("parity3 (0x96) has DP min size 14", minSizeDp parity3 == 14),
     ("majority3 (0xe8) has DP min size 6", minSizeDp majority3 == 6),
@@ -72,29 +95,10 @@ def checks : List (String × Bool) :=
       (TM.runFuel 1 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 3) 0).isSome
         && (TM.runFuel 9 ⟨fun _ _ => none⟩ 0 (TM.bitsOf 3) 0).isSome),
     -- Compiled verifier: executable spot checks of the checked prelude theorems
-    ("compiled prelude: empty subject and two-bit certificate reach state 9",
-      match advance (preparationFuel [] [true, false]) (compile returnToFirst) 0
-          (Tape.ofInput (pairInput [] [true, false])) with
-      | some (state, tape) =>
-        state == VerifierCompiler.offset && tape.left == []
-          && tape.current == Symbol.blank
-          && tape.right == [Symbol.blank, Symbol.blank, Symbol.blank]
-      | none => false),
-    ("compiled prelude: one-bit subject and blank certificate restore the bit",
-      match advance (preparationFuel [true] [false]) (compile returnToFirst) 0
-          (Tape.ofInput (pairInput [true] [false])) with
-      | some (state, tape) =>
-        state == VerifierCompiler.offset && tape.left == []
-          && tape.current == Symbol.one
-          && tape.right == [Symbol.blank, Symbol.blank, Symbol.blank]
-      | none => false),
-    ("compiled verifier agrees with the source at prelude fuel plus six",
-      runInput (compile returnToFirst) (preparationFuel [true] [false] + 6)
-          (pairInput [true] [false])
-        == runInput returnToFirst 6 [bitSymbol true]),
-    ("prelude cost plus clock fits the verifier clock (spot check)",
-      decide (preparationFuel [true, true, true] [false] + (3 + 2) ^ 2
-        ≤ (3 + 1 + 2) ^ (2 + 3)))
+    ("compiled prelude: empty subject and two-bit certificate reach state 9", preludeEmpty),
+    ("compiled prelude: one-bit subject and blank certificate restore the bit", preludeOne),
+    ("compiled verifier agrees with the source at prelude fuel plus six", preludeAgrees),
+    ("prelude cost plus clock fits the verifier clock (spot check)", preludeBound)
   ]
 
 def main : IO UInt32 := do
