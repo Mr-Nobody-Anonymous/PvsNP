@@ -9,7 +9,7 @@ jobs:
   lean:
     name: Lean 4.36.0 build and test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -43,6 +43,49 @@ jobs:
       - name: Run Lean tests
         working-directory: lean
         run: lake exe test
+
+      - name: Axiom audit (elaboration-time; fails on sorryAx)
+        working-directory: lean
+        run: |
+          set -o pipefail
+          lake env lean PvsNP/AxiomAudit.lean 2>&1 | tee /tmp/axiom-audit.log
+
+      - name: Axiom audit of the compiler results
+        working-directory: lean
+        run: |
+          set -o pipefail
+          if grep -n "sorryAx" /tmp/lean-build.log; then
+            echo "::error::a sorry appears in the axiom audit of CompilerBound"
+            exit 1
+          fi
+          grep -E "depends on axioms|does not depend on any axioms" /tmp/lean-build.log \
+            | grep -E "deciderToVerifier|P_subset_NP_prototype|preparation_bound|compile_correct|prepare_general" \
+            | head -20 || true
+
+      - name: No sorry or axioms in the finite-machine sources
+        working-directory: lean
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          files = ["PvsNP/FiniteMachine.lean", "PvsNP/Simulator.lean",
+                   "PvsNP/TapeEquivalence.lean", "PvsNP/VerifierCompiler.lean",
+                   "PvsNP/Preparation.lean", "PvsNP/CompilerBound.lean"]
+          def strip_comments(text):
+              text = re.sub(r"/-.*?-/", "", text, flags=re.S)
+              return re.sub(r"--[^\n]*", "", text)
+          offences = []
+          for name in files:
+              body = strip_comments(open(name, encoding="utf-8").read())
+              for lineno, line in enumerate(body.splitlines(), 1):
+                  if re.search(r"\bsorry\b", line):
+                      offences.append(f"{name}:{lineno}: sorry")
+                  if re.match(r"\s*axiom\s", line):
+                      offences.append(f"{name}:{lineno}: axiom")
+          if offences:
+              print("::error::sorry or axiom outside comments: " + "; ".join(offences[:5]))
+              sys.exit(1)
+          print("no sorry and no axiom declarations outside comments in the finite-machine sources")
+          PY
 
       - name: Report gate census (also proves the gate output is visible)
         working-directory: lean
@@ -96,6 +139,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      - name: Run model review regression examples
+        run: python -m unittest discover -s tests -v
 
       - name: Install numpy for vectorized expB checks
         run: python -m pip install --upgrade pip && pip install numpy

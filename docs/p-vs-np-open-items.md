@@ -1,4 +1,10 @@
-# Open items: the disposition
+# Historical disposition — superseded
+
+**Correction:** Items 2, 3, 10, 11 and 12 below overstate what has been
+established. In particular the encoding is always satisfiable, no equivalence
+to standard P/NP is proved, and the model fix and cross-library bridge are open.
+The theorem `P_v_subset_NP_v` concerns only the restricted model. See
+[the current review](p-vs-np-model-review.md). This table is retained as history.
 
 Step 5 of the plan was to decide the fate of the items left open after the first
 two passes: prove them or mark them as open, clearly. This file is that
