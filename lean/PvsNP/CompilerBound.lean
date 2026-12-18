@@ -151,3 +151,15 @@ theorem P_subset_NP_prototype (L : List Bool → Prop) (h : InP L) : InNP L :=
   P_subset_NP_of_compiler deciderToVerifier h
 
 end PvsNP.FiniteMachine.CompilerBound
+
+/-! ## Axiom audit
+
+These commands make the dependencies of the main results visible in the build
+log. They must not list `sorryAx`; if a `sorry` is ever introduced, CI surfaces
+it here. -/
+
+#print axioms PvsNP.FiniteMachine.CompilerBound.deciderToVerifier
+#print axioms PvsNP.FiniteMachine.CompilerBound.P_subset_NP_prototype
+#print axioms PvsNP.FiniteMachine.CompilerBound.preparation_bound
+#print axioms PvsNP.FiniteMachine.Preparation.compile_correct
+#print axioms PvsNP.FiniteMachine.Preparation.prepare_general
