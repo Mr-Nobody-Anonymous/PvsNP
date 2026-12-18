@@ -405,6 +405,23 @@ theorem prepare_empty (m : Machine) (c : List Bool) :
   rw [hc, advance_add, start_empty_then_erase]
   simpa [xs] using hr
 
+/-- The three non-marker symbols are distinct from the separator. -/
+theorem blank_ne_separator : (Symbol.blank : Symbol) ≠ .separator := by
+  intro h; cases h
+
+theorem bitSymbol_ne_separator (b : Bool) : bitSymbol b ≠ .separator := by
+  cases b <;> intro h <;> cases h
+
+theorem mem_map_bitSymbol_ne_separator {l : List Bool} {s : Symbol}
+    (h : s ∈ l.map bitSymbol) : s ≠ .separator := by
+  obtain ⟨b, _, rfl⟩ := List.mem_map.mp h
+  exact bitSymbol_ne_separator b
+
+theorem mem_replicate_blank_ne_separator {n : Nat} {s : Symbol}
+    (h : s ∈ List.replicate n Symbol.blank) : s ≠ .separator := by
+  rw [List.eq_of_mem_replicate h]
+  exact blank_ne_separator
+
 /-- Complete preparation for a zero-leading input and an arbitrary certificate. -/
 theorem prepare_zero (m : Machine) (input c : List Bool) :
     advance (preparationFuel (false :: input) c) (compile m) 0
@@ -414,7 +431,12 @@ theorem prepare_zero (m : Machine) (input c : List Bool) :
   let xs := (List.replicate c.length Symbol.blank).reverse ++
     (.blank :: (input.map bitSymbol).reverse)
   have hxs : ∀ symbol ∈ xs, symbol ≠ .separator := by
-    simp [xs, List.mem_append, bitSymbol]
+    intro symbol hm
+    simp only [xs, List.mem_append, List.mem_reverse, List.mem_cons] at hm
+    rcases hm with hm | rfl | hm
+    · exact mem_replicate_blank_ne_separator hm
+    · exact blank_ne_separator
+    · exact mem_map_bitSymbol_ne_separator (List.mem_reverse.mp hm)
   have hr := turn_rewind_restore_zero m xs hxs
   have hc : preparationFuel (false :: input) c =
       (1 + (input.length + 1 + c.length)) + (1 + (xs.length + 1)) := by
@@ -432,7 +454,12 @@ theorem prepare_one (m : Machine) (input c : List Bool) :
   let xs := (List.replicate c.length Symbol.blank).reverse ++
     (.blank :: (input.map bitSymbol).reverse)
   have hxs : ∀ symbol ∈ xs, symbol ≠ .separator := by
-    simp [xs, List.mem_append, bitSymbol]
+    intro symbol hm
+    simp only [xs, List.mem_append, List.mem_reverse, List.mem_cons] at hm
+    rcases hm with hm | rfl | hm
+    · exact mem_replicate_blank_ne_separator hm
+    · exact blank_ne_separator
+    · exact mem_map_bitSymbol_ne_separator (List.mem_reverse.mp hm)
   have hr := turn_rewind_restore_one m xs hxs
   have hc : preparationFuel (true :: input) c =
       (1 + (input.length + 1 + c.length)) + (1 + (xs.length + 1)) := by
