@@ -436,7 +436,7 @@ theorem prepare_zero (m : Machine) (input c : List Bool) :
     rcases hm with hm | rfl | hm
     · exact mem_replicate_blank_ne_separator hm
     · exact blank_ne_separator
-    · exact mem_map_bitSymbol_ne_separator (List.mem_reverse.mp hm)
+    · exact mem_map_bitSymbol_ne_separator hm
   have hr := turn_rewind_restore_zero m xs hxs
   have hc : preparationFuel (false :: input) c =
       (1 + (input.length + 1 + c.length)) + (1 + (xs.length + 1)) := by
@@ -459,7 +459,7 @@ theorem prepare_one (m : Machine) (input c : List Bool) :
     rcases hm with hm | rfl | hm
     · exact mem_replicate_blank_ne_separator hm
     · exact blank_ne_separator
-    · exact mem_map_bitSymbol_ne_separator (List.mem_reverse.mp hm)
+    · exact mem_map_bitSymbol_ne_separator hm
   have hr := turn_rewind_restore_one m xs hxs
   have hc : preparationFuel (true :: input) c =
       (1 + (input.length + 1 + c.length)) + (1 + (xs.length + 1)) := by
