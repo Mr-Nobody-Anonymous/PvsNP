@@ -412,8 +412,8 @@ theorem empty_prepared_equiv_all (c : List Bool) :
   · intro i; rfl
   · intro i
     simp only [Tape.ofInput]
-    have h := side_append_blanks [] (c.length + 1) i
-    simpa [List.replicate_add] using h
+    have h := side_append_blanks (List.replicate c.length Symbol.blank) 1 i
+    simpa [readSide, readSide_replicate_blank] using h
 
 /-- The compiled verifier agrees for empty input, every certificate, and
 arbitrary simulation fuel. -/
