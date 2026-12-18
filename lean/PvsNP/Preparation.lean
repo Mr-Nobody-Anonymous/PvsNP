@@ -502,7 +502,8 @@ theorem prepare_general (m : Machine) (x c : List Bool) :
       some (offset, preparedTape x c) := by
   cases x with
   | nil => exact prepare_empty m c
-  | cons b rest => cases b
+  | cons b rest =>
+    cases b
     · exact prepare_zero m rest c
     · exact prepare_one m rest c
 
@@ -510,7 +511,7 @@ theorem prepare_general (m : Machine) (x c : List Bool) :
 theorem side_append_blank_suffix (extra : List Symbol)
     (hblank : ∀ s ∈ extra, s = .blank) : ∀ l : List Symbol, SideEq (l ++ extra) l := by
   induction extra with
-  | nil => intro l; simp
+  | nil => intro l; exact fun _ => rfl
   | cons a rest ih =>
     intro l
     have ha : a = .blank := hblank a (by simp)
@@ -529,7 +530,7 @@ theorem blank_cons_replicate_append_blank (n : Nat) :
     ∀ s ∈ (Symbol.blank :: List.replicate n Symbol.blank) ++ [Symbol.blank], s = .blank := by
   intro s hs
   simp only [List.mem_append, List.mem_cons, List.mem_replicate] at hs
-  rcases hs with rfl | ⟨rfl, _⟩ | rfl <;> rfl
+  rcases hs with h | ⟨_, h⟩ | h <;> rw [h]
 
 /-- The prepared tape is indistinguishable from the subject-only input tape. -/
 theorem preparedTape_equiv (x c : List Bool) :
