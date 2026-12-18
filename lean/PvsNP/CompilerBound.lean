@@ -30,7 +30,8 @@ theorem run_add_of_halts (m : Machine) :
   induction extra with
   | zero =>
     intro state tape answer h
-    simpa using h
+    rw [Nat.add_zero]
+    exact h
   | succ extra ih =>
     intro state tape answer h
     have h1 : run (fuel + extra) m state tape = some answer := ih state tape answer h
@@ -64,11 +65,11 @@ exponent three larger. -/
 theorem preparation_bound (x c : List Bool) (k : Nat) :
     preparationFuel x c + (x.length + 2) ^ k ≤
       (x.length + c.length + 2) ^ (k + 3) := by
-  set N := x.length + c.length + 2 with hN
-  have hN2 : 2 ≤ N := by simp [hN]
-  have hN1 : 1 ≤ N := by omega
-  have hpow : ∀ j, 1 ≤ N ^ j := one_le_pow N hN1
-  have hprep : preparationFuel x c ≤ N ^ 2 := by
+  have hN2 : 2 ≤ x.length + c.length + 2 := by omega
+  have hN1 : 1 ≤ x.length + c.length + 2 := by omega
+  have hpow : ∀ j, 1 ≤ (x.length + c.length + 2) ^ j :=
+    one_le_pow _ hN1
+  have hprep : preparationFuel x c ≤ (x.length + c.length + 2) ^ 2 := by
     have h1 : 2 * (x.length + c.length) + 3 ≤ 2 * (x.length + c.length) + 4 := by omega
     have h2 : 2 * (x.length + c.length) + 4 = (x.length + c.length + 2) * 2 := by omega
     have h3 : (x.length + c.length + 2) * 2 ≤
@@ -78,33 +79,46 @@ theorem preparation_bound (x c : List Bool) (k : Nat) :
       _ ≤ 2 * (x.length + c.length) + 4 := h1
       _ = (x.length + c.length + 2) * 2 := h2
       _ ≤ (x.length + c.length + 2) * (x.length + c.length + 2) := h3
-      _ = N ^ 2 := by rw [hN, Nat.pow_two]
-  have hxN : (x.length + 2) ^ k ≤ N ^ k := by
+      _ = (x.length + c.length + 2) ^ 2 := (Nat.pow_two _).symm
+  have hxN : (x.length + 2) ^ k ≤ (x.length + c.length + 2) ^ k := by
     apply pow_le_pow_of_le_base
-    simp [hN]
-  have hk : N ^ k ≤ N ^ (k + 2) := by
-    have e : N ^ (k + 2) = N ^ k * N ^ 2 := Nat.pow_add N k 2
-    have h1 : 1 ≤ N ^ 2 := hpow 2
-    calc N ^ k = N ^ k * 1 := (Nat.mul_one _).symm
-      _ ≤ N ^ k * N ^ 2 := Nat.mul_le_mul (Nat.le_refl _) h1
-      _ = N ^ (k + 2) := e.symm
-  have h2 : N ^ 2 ≤ N ^ (k + 2) := by
-    have e : N ^ (k + 2) = N ^ k * N ^ 2 := Nat.pow_add N k 2
-    have h1 : 1 ≤ N ^ k := hpow k
-    calc N ^ 2 = 1 * N ^ 2 := (Nat.one_mul _).symm
-      _ ≤ N ^ k * N ^ 2 := Nat.mul_le_mul h1 (Nat.le_refl _)
-      _ = N ^ (k + 2) := e.symm
-  have h3 : N ^ (k + 2) + N ^ (k + 2) ≤ N ^ (k + 3) := by
-    have e : N ^ (k + 3) = N ^ (k + 2) * N := by
+    omega
+  have hk : (x.length + c.length + 2) ^ k ≤ (x.length + c.length + 2) ^ (k + 2) := by
+    have e : (x.length + c.length + 2) ^ (k + 2) =
+        (x.length + c.length + 2) ^ k * (x.length + c.length + 2) ^ 2 :=
+      Nat.pow_add _ k 2
+    have h1 : 1 ≤ (x.length + c.length + 2) ^ 2 := hpow 2
+    calc (x.length + c.length + 2) ^ k = (x.length + c.length + 2) ^ k * 1 :=
+          (Nat.mul_one _).symm
+      _ ≤ (x.length + c.length + 2) ^ k * (x.length + c.length + 2) ^ 2 :=
+          Nat.mul_le_mul (Nat.le_refl _) h1
+      _ = (x.length + c.length + 2) ^ (k + 2) := e.symm
+  have h2 : (x.length + c.length + 2) ^ 2 ≤ (x.length + c.length + 2) ^ (k + 2) := by
+    have e : (x.length + c.length + 2) ^ (k + 2) =
+        (x.length + c.length + 2) ^ k * (x.length + c.length + 2) ^ 2 :=
+      Nat.pow_add _ k 2
+    have h1 : 1 ≤ (x.length + c.length + 2) ^ k := hpow k
+    calc (x.length + c.length + 2) ^ 2 = 1 * (x.length + c.length + 2) ^ 2 :=
+          (Nat.one_mul _).symm
+      _ ≤ (x.length + c.length + 2) ^ k * (x.length + c.length + 2) ^ 2 :=
+          Nat.mul_le_mul h1 (Nat.le_refl _)
+      _ = (x.length + c.length + 2) ^ (k + 2) := e.symm
+  have h3 : (x.length + c.length + 2) ^ (k + 2) + (x.length + c.length + 2) ^ (k + 2) ≤
+      (x.length + c.length + 2) ^ (k + 3) := by
+    have e : (x.length + c.length + 2) ^ (k + 3) =
+        (x.length + c.length + 2) ^ (k + 2) * (x.length + c.length + 2) := by
       have hk3 : k + 3 = (k + 2) + 1 := by omega
       rw [hk3, Nat.pow_succ]
-    have hs : N ^ (k + 2) + N ^ (k + 2) = N ^ (k + 2) * 2 := by omega
+    have hs : (x.length + c.length + 2) ^ (k + 2) + (x.length + c.length + 2) ^ (k + 2) =
+        (x.length + c.length + 2) ^ (k + 2) * 2 := by omega
     rw [e, hs]
-    exact Nat.mul_mul_le_mul_left hN2 _
+    exact Nat.mul_le_mul (Nat.le_refl _) hN2
   calc preparationFuel x c + (x.length + 2) ^ k
-      ≤ N ^ 2 + N ^ k := Nat.add_le_add hprep hxN
-    _ ≤ N ^ (k + 2) + N ^ (k + 2) := Nat.add_le_add h2 hk
-    _ ≤ N ^ (k + 3) := h3
+      ≤ (x.length + c.length + 2) ^ 2 + (x.length + c.length + 2) ^ k :=
+        Nat.add_le_add hprep hxN
+    _ ≤ (x.length + c.length + 2) ^ (k + 2) + (x.length + c.length + 2) ^ (k + 2) :=
+        Nat.add_le_add h2 hk
+    _ ≤ (x.length + c.length + 2) ^ (k + 3) := h3
 
 /-- The explicit compiler obligation, discharged for the prototype classes:
 every total decider with clock `(n + 2) ^ k` compiles to a verifier that is total
